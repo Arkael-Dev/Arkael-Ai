@@ -301,12 +301,25 @@
     border:1px solid rgba(52,211,153,.5);color:var(--green-soft);background:var(--green-bg);
   }
   .chat-card.trading .trade-pill{display:inline-flex}
+  .chat-card.coding .trade-pill{display:inline-flex}
+  .chat-card.makalah .trade-pill{display:inline-flex}
   .trade-note{
     display:none;margin:12px 16px 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;
     color:var(--muted);background:var(--accent-bg);border:1px solid var(--border-soft);
   }
   .chat-card.trading .trade-note{display:block}
-  .trade-note b{color:var(--text)}
+  .coding-note{
+    display:none;margin:12px 16px 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;
+    color:var(--muted);background:var(--accent-bg);border:1px solid var(--border-soft);
+  }
+  .chat-card.coding .coding-note{display:block}
+  .coding-note b{color:var(--text)}
+  .makalah-note{
+    display:none;margin:12px 16px 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;
+    color:var(--muted);background:var(--accent-bg);border:1px solid var(--border-soft);
+  }
+  .chat-card.makalah .makalah-note{display:block}
+  .makalah-note b{color:var(--text)}
   .trade-sug{display:none;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
   .chat-card.trading .trade-sug{display:flex}
   .trade-sug button{
@@ -314,6 +327,20 @@
     font:inherit;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;
   }
   .trade-sug button:hover{border-color:var(--violet)}
+  .coding-sug{display:none;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+  .chat-card.coding .coding-sug{display:flex}
+  .coding-sug button{
+    border:1px solid var(--border-soft);background:var(--input-bg);color:var(--accent-soft2);
+    font:inherit;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;
+  }
+  .coding-sug button:hover{border-color:var(--violet)}
+  .makalah-sug{display:none;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+  .chat-card.makalah .makalah-sug{display:flex}
+  .makalah-sug button{
+    border:1px solid var(--border-soft);background:var(--input-bg);color:var(--accent-soft2);
+    font:inherit;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;
+  }
+  .makalah-sug button:hover{border-color:var(--violet)}
   .key-row{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
   .key-row label{font-size:13px;font-weight:600;color:var(--muted)}
   .key-row input{
@@ -538,12 +565,14 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
           <span>Chat dengan Arkael AI</span>
         </div>
         <span class="mode-badge" id="modeBadge">Mode Gratis — 100rb token</span>
-        <span class="trade-pill">Agen Trading</span>
+        <span class="trade-pill" id="modePill">Agen Trading</span>
       </div>
 
       <div class="mode-row">
         <button class="mode-chip active" id="modeChat" type="button">Chat Biasa</button>
         <button class="mode-chip" id="modeTrade" type="button">Agen Trading</button>
+        <button class="mode-chip" id="modeCoding" type="button">Agen Coding</button>
+        <button class="mode-chip" id="modeMakalah" type="button">Agen Makalah</button>
       </div>
 
       <div class="key-row">
@@ -557,11 +586,25 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       </div>
 
       <div class="trade-note"><b>Agen Trading aktif.</b> Jawaban memakai data pasar live (crypto, forex, saham) dan hanya berupa analisis &amp; riset — bukan saran keuangan. Agen ini tidak bisa mengeksekusi trading dan tidak terhubung ke broker. Trading berisiko rugi, selalu riset sendiri.</div>
+      <div class="coding-note"><b>Agen Coding aktif.</b> Bantu tulis, jelaskan, debug, dan perbaiki kode apa pun — JavaScript, Python, Java, PHP, HTML/CSS, dan lainnya. Jawaban berupa kode lengkap yang bisa langsung dipakai, plus penjelasan singkat berbahasa Indonesia.</div>
+      <div class="makalah-note"><b>Agen Makalah aktif.</b> Bantu makalah dan tugas kuliah: outline, BAB I, tinjauan pustaka, pembahasan, kesimpulan &amp; saran, sampai daftar pustaka format APA. Bahasa formal akademik, struktur rapi, dan bisa dilanjutkan per BAB.</div>
       <div class="trade-sug">
         <button type="button" data-q="Analisa BTC hari ini, gimana trennya?">Analisa BTC</button>
         <button type="button" data-q="EURUSD dan USD/IDR sekarang berapa?">EUR/USD &amp; USD/IDR</button>
         <button type="button" data-q="Saham BBCA hari ini, layak beli?">Saham BBCA</button>
         <button type="button" data-q="Bagaimana IHSG hari ini?">IHSG</button>
+      </div>
+      <div class="coding-sug">
+        <button type="button" data-q="Buatkan game ular pakai HTML, CSS, dan JavaScript dalam satu file">Game ular HTML</button>
+        <button type="button" data-q="Jelaskan kode Python ini baris per baris: def hitung(a, b): return a * b + 2">Jelaskan kode ini</button>
+        <button type="button" data-q="Perbaiki error Python ini: NameError: name 'x' is not defined, di baris print(x) padahal x belum dibuat. Jelaskan penyebabnya dan perbaiki kodenya.">Perbaiki error Python</button>
+        <button type="button" data-q="Buatkan API login Node.js + Express lengkap dengan JWT dan password yang di-hash, dalam satu file server.js">API login Node.js</button>
+      </div>
+      <div class="makalah-sug">
+        <button type="button" data-q="Buatkan outline makalah dengan judul 'Pengaruh Media Sosial terhadap Prestasi Belajar Siswa SMA'">Outline makalah</button>
+        <button type="button" data-q="Tuliskan BAB I makalah tentang 'Pengaruh Media Sosial terhadap Prestasi Belajar Siswa SMA': latar belakang, rumusan masalah, dan tujuan penelitian">BAB I tentang...</button>
+        <button type="button" data-q="Buatkan kesimpulan dan saran untuk makalah tentang 'Pengaruh Media Sosial terhadap Prestasi Belajar Siswa SMA'">Buatkan kesimpulan</button>
+        <button type="button" data-q="Buatkan contoh daftar pustaka format APA untuk makalah saya: buku, jurnal, dan sumber website. Jelaskan format tiap jenisnya.">Daftar pustaka APA</button>
       </div>
 
       <div class="chat-input">
@@ -900,6 +943,16 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       <summary>Dari mana data pasar Agen Trading? Apakah memotong token?</summary>
       <div class="faq-body">Data live diambil dari sumber gratis: CoinGecko (crypto), Frankfurter/kurs referensi ECB (forex), dan Yahoo Finance (saham). Emas (XAU) tidak didukung. Jawaban Agen Trading memotong token seperti chat biasa (jumlah token × multiplier model yang dipakai) — tidak ada biaya tambahan. Data pasar di-cache 60 detik supaya hemat.</div>
     </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Agen Coding Arkael AI?</summary>
+      <div class="faq-body">Agen Coding adalah mode khusus di chat Arkael AI untuk membantu coding apa pun: menulis kode baru, menjelaskan kode, mencari dan memperbaiki error, sampai membuat program utuh dalam satu file. Aktifkan tombol "Agen Coding" di atas kolom chat, lalu minta apa saja — misalnya "Buatkan game ular pakai HTML" atau tempel kode yang error. Jawabannya berupa kode lengkap yang bisa langsung dipakai, plus penjelasan singkat berbahasa Indonesia. Token dipotong seperti chat biasa, tidak ada biaya tambahan.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Agen Makalah Arkael AI?</summary>
+      <div class="faq-body">Agen Makalah adalah mode khusus di chat Arkael AI untuk membantu makalah dan tugas kuliah: outline, BAB I (latar belakang, rumusan masalah, tujuan), tinjauan pustaka, pembahasan, kesimpulan &amp; saran, sampai daftar pustaka format APA. Bahasanya formal akademik Indonesia, strukturnya rapi dengan heading, dan bisa dilanjutkan per BAB. Agen tidak mengarang sumber atau rujukan — kalau sumber aslinya tidak diketahui, yang diberikan hanya format rujukannya saja. Token dipotong seperti chat biasa, tidak ada biaya tambahan.</div>
+    </details>
   </section>
 
 </main>
@@ -966,22 +1019,43 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
   var history = []; // [{role, content}] — hanya di memori, tidak disimpan
   var busy = false;
 
-  // --- Mode Agen Trading ---
+  // --- Mode agen: Chat Biasa / Trading / Coding / Makalah ---
   var chatCard = document.getElementById("chatCard");
-  var modeChatBtn = document.getElementById("modeChat");
-  var modeTradeBtn = document.getElementById("modeTrade");
-  var tradeMode = false;
-  function setTradeMode(on){
-    tradeMode = !!on;
-    chatCard.classList.toggle("trading", tradeMode);
-    modeChatBtn.classList.toggle("active", !tradeMode);
-    modeTradeBtn.classList.toggle("active", tradeMode);
-    input.placeholder = tradeMode ? "Tanya analisa BTC, EUR/USD, BBCA, IHSG..." : "Tulis pesan kamu di sini...";
-    if (tradeMode) addMsg("ai", "Mode Agen Trading aktif. Saya menganalisis crypto, forex, dan saham dari data pasar live. Coba tanya: \"Analisa BTC hari ini\" atau \"Saham BBCA layak beli?\" — ini hanya analisis & riset, bukan saran keuangan.");
+  var modePill = document.getElementById("modePill");
+  var modeBtns = {
+    chat: document.getElementById("modeChat"),
+    trading: document.getElementById("modeTrade"),
+    coding: document.getElementById("modeCoding"),
+    makalah: document.getElementById("modeMakalah")
+  };
+  var chatMode = "chat"; // chat | trading | coding | makalah
+  var tradeMode = false; // dipertahankan: dikirim sebagai body.trade seperti sebelumnya
+  var MODE_META = {
+    trading: {pill:"Agen Trading", ph:"Tanya analisa BTC, EUR/USD, BBCA, IHSG...", intro:"Mode Agen Trading aktif. Saya menganalisis crypto, forex, dan saham dari data pasar live. Coba tanya: \"Analisa BTC hari ini\" atau \"Saham BBCA layak beli?\" — ini hanya analisis & riset, bukan saran keuangan."},
+    coding: {pill:"Agen Coding", ph:"Minta kode, jelaskan, atau perbaiki error...", intro:"Mode Agen Coding aktif. Saya bantu tulis, jelaskan, debug, dan perbaiki kode apa pun — JavaScript, Python, Java, PHP, HTML/CSS, dan lainnya. Minta program utuh atau tempel kode yang error."},
+    makalah: {pill:"Agen Makalah", ph:"Tulis topik atau judul makalah kamu...", intro:"Mode Agen Makalah aktif. Saya bantu makalah dan tugas kuliah: outline, BAB I, tinjauan pustaka, pembahasan, kesimpulan & saran, sampai daftar pustaka format APA. Tulis topik atau judul makalah kamu."}
+  };
+  function setMode(m){
+    if (chatMode === m) return;
+    chatMode = m;
+    tradeMode = (m === "trading");
+    chatCard.classList.toggle("trading", m === "trading");
+    chatCard.classList.toggle("coding", m === "coding");
+    chatCard.classList.toggle("makalah", m === "makalah");
+    modeBtns.chat.classList.toggle("active", m === "chat");
+    modeBtns.trading.classList.toggle("active", m === "trading");
+    modeBtns.coding.classList.toggle("active", m === "coding");
+    modeBtns.makalah.classList.toggle("active", m === "makalah");
+    var meta = MODE_META[m];
+    modePill.textContent = meta ? meta.pill : "";
+    input.placeholder = meta ? meta.ph : "Tulis pesan kamu di sini...";
+    if (meta) addMsg("ai", meta.intro);
   }
-  modeChatBtn.addEventListener("click", function(){ if (tradeMode) setTradeMode(false); });
-  modeTradeBtn.addEventListener("click", function(){ if (!tradeMode) setTradeMode(true); });
-  document.querySelectorAll(".trade-sug button").forEach(function(b){
+  modeBtns.chat.addEventListener("click", function(){ setMode("chat"); });
+  modeBtns.trading.addEventListener("click", function(){ setMode("trading"); });
+  modeBtns.coding.addEventListener("click", function(){ setMode("coding"); });
+  modeBtns.makalah.addEventListener("click", function(){ setMode("makalah"); });
+  document.querySelectorAll(".trade-sug button, .coding-sug button, .makalah-sug button").forEach(function(b){
     b.addEventListener("click", function(){ input.value = b.getAttribute("data-q"); if (!busy) send(); });
   });
 
@@ -1048,7 +1122,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
         "Authorization": "Bearer " + currentKey(),
         "X-Arkael-DID": getDid()
       },
-      body: JSON.stringify({ model: MODEL, messages: history, trade: tradeMode })
+      body: JSON.stringify({ model: MODEL, messages: history, trade: tradeMode, mode: chatMode })
     })
     .then(function(res){
       saveDid(res.headers.get("X-Arkael-DID"));
