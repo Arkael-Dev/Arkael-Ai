@@ -13,7 +13,7 @@ Arkael AI adalah web kedua setelah [Arkael Clipper](https://arkaelcliper.us.ci).
 Bedanya, web ini fokus ke AI saja: pengunjung bisa chat langsung dengan model
 `arkael-ai` di halaman, atau memakai API-nya di aplikasi sendiri.
 
-- **Chat di web:** gratis **500rb token** dengan kunci publik `ARKAEL-GRATIS`
+- **Chat di web:** gratis **100rb token** dengan kunci publik `ARKAEL-GRATIS`
   (tanpa daftar).
 - **Harga berbasis token:** tidak ada paket tanpa batas — token upstream berbayar,
   jadi semua harga dihitung per token. Token tidak hangus dan tanpa langganan.
@@ -120,7 +120,7 @@ Tidak perlu build, tidak perlu variabel environment, tidak perlu server baru.
 - Halaman ini memanggil domain lain (`arkaelcliper.us.ci`) dari browser.
   Kalau nanti request diblokir CORS, perbaikannya ada di sisi server router,
   bukan di file ini.
-- Batas gratis 500rb token dan pemotongan token × multiplier ditegakkan di
+- Batas gratis 100rb token dan pemotongan token × multiplier ditegakkan di
   sisi server router, bukan di file ini. Kunci gratis di server saat ini masih
-  dibatasi tiga kali per hari per IP — untuk benar-benar jadi 500rb token
+  dibatasi tiga kali per hari per IP — untuk benar-benar jadi 100rb token
   perlu perubahan server (pelacakan pemakaian).
