@@ -1,0 +1,79 @@
+# DRAFT — workflow "Deploy to VPS" untuk repo Arkael-Dev/Arkael-Ai
+# ============================================================================
+# CARA MEMASANG (file ini TIDAK bisa di-push lewat push-files — GitHub App
+# menolak .github/workflows/* dengan 403):
+#   1. Buka repo Arkael-Dev/Arkael-Ai di web GitHub → Add file → Create new file
+#   2. Nama file: .github/workflows/deploy.yml
+#   3. Tempel SELURUH isi file ini (dari baris "name: Deploy to VPS" ke bawah),
+#      Commit langsung ke main. Atau: simpan file ini lalu git push via Termux.
+#
+# SECRET YANG DIBUTUHKAN (Settings → Secrets and variables → Actions):
+#   - TG_TOKEN dan TG_CHAT: SUDAH ditambahkan user 3 Des 2026 (untuk notifikasi).
+#   - VPS_HOST, VPS_PORT, VPS_USER, VPS_SSH_KEY_B64: BELUM ADA di repo ini.
+#     Salin nilainya dari repo Arkael-Cliper (Settings → Secrets and variables →
+#     Actions). Tanpa keempatnya, langkah Deploy over SSH akan gagal.
+#
+# PENTING — skrip `deploy` di VPS:
+#   Kunci SSH ini dibatasi di authorized_keys VPS: hanya boleh menjalankan
+#   perintah `deploy` (skrip deploy yang sudah ada). Skrip itu sekarang hanya
+#   menarik repo clipweb + restart clipweb. Supaya workflow ini juga menarik
+#   file web AI, tambahkan SATU baris ini ke skrip deploy di VPS:
+#       cd /home/clip/arkael-ai && git pull
+#   (Tidak perlu restart service — file web AI statis, langsung tayang setelah
+#   di-pull. Kalau baris ini belum ditambahkan, workflow tetap "sukses" tapi
+#   file AI di VPS tidak berubah.)
+#
+# Disalin dari .github/workflows/deploy.yml repo Arkael-Cliper (yang sudah
+# terbukti jalan), hanya teks notifikasi dan nama concurrency group yang diubah.
+# ============================================================================
+
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-arkael-ai
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy over SSH
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          PORT: ${{ secrets.VPS_PORT }}
+          USER_NAME: ${{ secrets.VPS_USER }}
+          KEY_B64: ${{ secrets.VPS_SSH_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$KEY_B64" | base64 -d > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null || { echo "Kunci tidak valid: periksa secret VPS_SSH_KEY_B64"; exit 1; }
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts
+          # Kunci di VPS hanya boleh menjalankan skrip deploy (dibatasi di authorized_keys)
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o PasswordAuthentication=no -p "$PORT" "$USER_NAME@$HOST" deploy
+
+      - name: Telegram notification
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          STATUS: ${{ job.status }}
+          SHA: ${{ github.sha }}
+        run: |
+          [ -n "${TG_TOKEN:-}" ] && [ -n "${TG_CHAT:-}" ] || exit 0
+          curl -sS -m 20 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=🚀 Arkael AI deploy: ${STATUS} (${SHA:0:7})" >/dev/null || true
