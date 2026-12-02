@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arkael AI — Chat AI &amp; API AI Mulai Rp3.000</title>
+<meta name="description" content="Arkael AI: chat AI dan API AI OpenAI-compatible. Satu model, satu key. Gratis 500rb token, paket token mulai Rp3.000. Bayar QRIS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  :root{
+    --bg:#0a0612;
+    --bg2:#120a20;
+    --card:rgba(255,255,255,.045);
+    --card2:rgba(255,255,255,.07);
+    --border:rgba(168,85,247,.28);
+    --border-soft:rgba(255,255,255,.09);
+    --text:#f3eefc;
+    --muted:#a89ec2;
+    --violet:#a855f7;
+    --violet2:#7c3aed;
+    --fuchsia:#d946ef;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --red:#f87171;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(700px 420px at 85% -5%, rgba(168,85,247,.28), transparent 60%),
+      radial-gradient(600px 400px at -10% 30%, rgba(217,70,239,.14), transparent 60%),
+      radial-gradient(500px 500px at 50% 110%, rgba(124,58,237,.16), transparent 60%);
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,6,18,.82);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border-soft);
+  }
+  .head-in{display:flex;align-items:center;justify-content:space-between;height:62px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--fuchsia));
+    box-shadow:0 0 22px rgba(168,85,247,.55);
+    font-size:17px;font-weight:800;color:#fff;
+  }
+  .logo small{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;line-height:1}
+  .logo-mark{border-radius:50%;overflow:hidden;padding:0}
+  .logo-mark img,.chat-title .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .chat-title .avatar{overflow:hidden}
+  .head-nav{display:flex;align-items:center;gap:6px}
+  .head-nav a{font-size:14px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:999px}
+  .head-nav a:hover{color:var(--text);background:var(--card2)}
+  .head-nav a.cta{color:#fff;background:linear-gradient(135deg,var(--violet2),var(--violet));box-shadow:0 4px 18px rgba(168,85,247,.45)}
+  @media(max-width:640px){.head-nav a:not(.cta){display:none}}
+
+  /* ---------- Hero ---------- */
+  .hero{padding:64px 0 30px;text-align:center}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid var(--border);background:rgba(168,85,247,.12);
+    color:#e9d5ff;font-size:13px;font-weight:600;
+    padding:7px 14px;border-radius:999px;margin-bottom:20px;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .hero h1{font-size:clamp(32px,6vw,54px);line-height:1.12;font-weight:800;letter-spacing:-.5px}
+  .hero h1 .grad{background:linear-gradient(90deg,#c084fc,#e879f9,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.sub{color:var(--muted);font-size:clamp(15px,2.5vw,18px);max-width:640px;margin:16px auto 0}
+  .hero p.sub b{color:#e9d5ff}
+  .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px;
+    border:1px solid transparent;cursor:pointer;transition:transform .15s,box-shadow .15s;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{color:#fff;background:linear-gradient(135deg,var(--violet2),var(--fuchsia));box-shadow:0 8px 26px rgba(168,85,247,.45)}
+  .btn-ghost{color:var(--text);background:var(--card);border-color:var(--border-soft)}
+  .btn-ghost:hover{border-color:var(--border)}
+  .hero-note{margin-top:18px;font-size:13px;color:var(--muted)}
+  .hero-note b{color:var(--green)}
+
+  /* ---------- Section umum ---------- */
+  section{padding:52px 0}
+  .sec-head{margin-bottom:26px}
+  .sec-kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--violet);
+    margin-bottom:10px;
+  }
+  .sec-kicker::before{content:"";width:22px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--violet),var(--fuchsia))}
+  .sec-head h2{font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.3px;line-height:1.2}
+  .sec-head p{color:var(--muted);margin-top:8px;max-width:680px}
+
+  /* ---------- Chat ---------- */
+  .chat-card{
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+    border:1px solid var(--border);border-radius:var(--radius);
+    overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  .chat-top{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 18px;border-bottom:1px solid var(--border-soft);
+    background:rgba(168,85,247,.07);
+  }
+  .chat-title{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+  .chat-title .avatar{
+    width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--violet),var(--fuchsia));font-size:15px;font-weight:800;color:#fff;
+  }
+  .mode-badge{
+    font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--border);color:#e9d5ff;background:rgba(168,85,247,.12);
+  }
+  .mode-badge.pro{border-color:rgba(52,211,153,.5);color:#a7f3d0;background:rgba(52,211,153,.1)}
+  .key-row{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
+  .key-row label{font-size:13px;font-weight:600;color:var(--muted)}
+  .key-row input{
+    flex:1;min-width:180px;background:#0d0817;border:1px solid var(--border-soft);
+    color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;
+    font-family:'JetBrains Mono',monospace;outline:none;
+  }
+  .key-row input:focus{border-color:var(--violet)}
+  .key-row .hint{font-size:12px;color:var(--muted);width:100%}
+  .key-row .hint a{color:#c084fc;font-weight:600}
+  #chatLog{
+    height:380px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;
+    background:rgba(0,0,0,.22);
+  }
+  .msg{max-width:85%;padding:11px 14px;border-radius:14px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--violet2),var(--violet));color:#fff;border-bottom-right-radius:4px}
+  .msg.ai{align-self:flex-start;background:var(--card2);border:1px solid var(--border-soft);border-bottom-left-radius:4px}
+  .msg.ai.error{border-color:rgba(248,113,113,.5);color:#fecaca}
+  .msg.ai.sys{color:var(--muted);font-size:14px}
+  .msg .typing{display:inline-flex;gap:5px;align-items:center}
+  .msg .typing i{width:7px;height:7px;border-radius:50%;background:var(--violet);animation:blink 1.2s infinite}
+  .msg .typing i:nth-child(2){animation-delay:.2s}
+  .msg .typing i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  .chat-input{display:flex;gap:10px;padding:14px 16px;border-top:1px solid var(--border-soft)}
+  .chat-input textarea{
+    flex:1;resize:none;height:48px;max-height:140px;background:#0d0817;
+    border:1px solid var(--border-soft);border-radius:12px;color:var(--text);
+    padding:12px 14px;font-size:15px;font-family:inherit;outline:none;line-height:1.45;
+  }
+  .chat-input textarea:focus{border-color:var(--violet)}
+  .send-btn{
+    width:48px;height:48px;flex:none;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,var(--violet2),var(--fuchsia));color:#fff;
+    display:grid;place-items:center;box-shadow:0 6px 20px rgba(168,85,247,.45);
+  }
+  .send-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .send-btn svg{width:20px;height:20px}
+  .chat-foot{padding:10px 18px;border-top:1px solid var(--border-soft);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .chat-foot code{color:#c084fc;font-size:12px}
+
+  /* ---------- Model ---------- */
+  .model-grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:820px){.model-grid{grid-template-columns:1.15fr .85fr}}
+  .panel{
+    background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);padding:22px;
+  }
+  .model-card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(160deg,rgba(168,85,247,.16),rgba(168,85,247,.03) 55%);
+    border:1px solid var(--border);border-radius:var(--radius);padding:24px;
+  }
+  .model-card::after{
+    content:"";position:absolute;top:-70px;right:-70px;width:200px;height:200px;border-radius:50%;
+    background:radial-gradient(circle,rgba(217,70,239,.35),transparent 70%);pointer-events:none;
+  }
+  .model-provider{font-size:13px;color:var(--muted);font-weight:600}
+  .model-provider b{color:#e9d5ff}
+  .model-name{font-size:clamp(28px,5vw,38px);font-weight:800;letter-spacing:-.5px;margin:6px 0 2px}
+  .model-id{font-size:14px;color:#c084fc;background:rgba(168,85,247,.12);border:1px solid var(--border);display:inline-block;padding:4px 10px;border-radius:8px;margin:8px 0 12px}
+  .model-desc{color:var(--muted);font-size:15px;max-width:520px}
+  .model-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .tag{font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--border-soft);color:var(--muted);background:rgba(0,0,0,.25)}
+  .tag.hot{color:#a7f3d0;border-color:rgba(52,211,153,.4)}
+  .code-block{
+    position:relative;background:#0d0817;border:1px solid var(--border-soft);
+    border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.6;
+    overflow-x:auto;white-space:pre;color:#d8b4fe;margin-top:10px;
+  }
+  .copy-btn{
+    display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+    background:var(--card2);border:1px solid var(--border-soft);color:var(--text);
+    padding:6px 12px;border-radius:999px;cursor:pointer;margin-top:10px;
+  }
+  .copy-btn:hover{border-color:var(--violet)}
+  .copy-btn svg{width:13px;height:13px}
+  .panel h3{font-size:16px;font-weight:800;margin-bottom:4px}
+  .panel p.small{font-size:13px;color:var(--muted)}
+  .panel p.small code{color:#c084fc;font-size:12px}
+  .flow-note{font-size:13px;color:var(--muted);margin-top:14px}
+  .flow-note b{color:#e9d5ff}
+
+  /* ---------- Harga ---------- */
+  .price-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media(min-width:820px){.price-grid{grid-template-columns:repeat(4,1fr)}}
+  .price-card{
+    position:relative;background:var(--card);border:1px solid var(--border-soft);
+    border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:6px;
+    transition:transform .15s,border-color .15s;
+  }
+  .price-card:hover{transform:translateY(-3px);border-color:var(--border)}
+  .price-card::before{
+    content:"";position:absolute;top:0;left:20px;right:20px;height:2px;border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--violet),transparent);opacity:.7;
+  }
+  .price-card .p-name{font-weight:800;font-size:16px}
+  .price-card .p-price{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .price-card .p-price span{font-size:13px;font-weight:600;color:var(--muted)}
+  .price-card .p-desc{font-size:13px;color:var(--muted);flex:1}
+  .price-card .p-meta{font-size:12px;color:var(--muted);border-top:1px dashed var(--border-soft);padding-top:10px;margin-top:6px}
+  .price-card .p-meta b{color:#e9d5ff}
+  .buy-btn{
+    margin-top:12px;text-align:center;font-weight:700;font-size:14px;
+    padding:11px;border-radius:12px;color:#fff;
+    background:linear-gradient(135deg,var(--violet2),var(--fuchsia));
+    box-shadow:0 6px 18px rgba(168,85,247,.35);
+  }
+  .buy-btn:hover{filter:brightness(1.1)}
+  .price-note{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+  .price-note b{color:#e9d5ff}
+
+  /* ---------- Katalog model ---------- */
+  .cat-group{margin-bottom:30px}
+  .cat-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .cat-head h3{font-size:19px;font-weight:800}
+  .cat-mult{font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;color:#fff;background:linear-gradient(135deg,var(--violet2),var(--fuchsia))}
+  .cat-head p{width:100%;font-size:13px;color:var(--muted);margin-top:-6px}
+  .cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:820px){.cat-grid{grid-template-columns:repeat(4,1fr)}}
+  .cat-card{background:var(--card);border:1px solid var(--border-soft);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+  .cat-card:hover{border-color:var(--border)}
+  .cat-name{font-weight:800;font-size:14px;line-height:1.35}
+  .cat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .cat-meta span{font-size:12px;color:var(--muted);font-weight:600}
+  .cat-meta .mult{font-size:15px;font-weight:800;color:#e9d5ff}
+  .cat-card p{font-size:12px;color:var(--muted)}
+  .p-badge{display:inline-block;align-self:flex-start;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;color:#fff;background:linear-gradient(135deg,var(--violet2),var(--fuchsia))}
+
+  /* ---------- Cara beli ---------- */
+  .steps{display:grid;gap:12px;counter-reset:step}
+  @media(min-width:820px){.steps{grid-template-columns:repeat(5,1fr)}}
+  .step{
+    background:var(--card);border:1px solid var(--border-soft);border-radius:var(--radius);
+    padding:18px;position:relative;
+  }
+  .step .num{
+    width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    font-weight:800;font-size:15px;color:#fff;margin-bottom:12px;
+    background:linear-gradient(135deg,var(--violet2),var(--fuchsia));
+    box-shadow:0 0 16px rgba(168,85,247,.5);
+  }
+  .step h3{font-size:15px;font-weight:800;margin-bottom:4px}
+  .step p{font-size:13px;color:var(--muted)}
+  .step p a{color:#c084fc;font-weight:600}
+  .steps-foot{margin-top:16px;font-size:13px;color:var(--muted)}
+  .steps-foot b{color:#e9d5ff}
+
+  /* ---------- FAQ ---------- */
+  .faq-item{
+    background:var(--card);border:1px solid var(--border-soft);border-radius:14px;
+    margin-bottom:10px;overflow:hidden;
+  }
+  .faq-item summary{
+    cursor:pointer;list-style:none;padding:16px 18px;font-weight:700;font-size:15px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  .faq-item summary::-webkit-details-marker{display:none}
+  .faq-item summary::after{content:"+";font-size:22px;font-weight:400;color:var(--violet);flex:none}
+  .faq-item[open ] summary::after{content:"–"}
+  .faq-item .faq-body{padding:0 18px 16px;font-size:14px;color:var(--muted)}
+  .faq-item .faq-body a{color:#c084fc;font-weight:600}
+  .faq-item .faq-body code{color:#c084fc;font-size:13px}
+
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid var(--border-soft);padding:36px 0 44px;margin-top:20px}
+  .foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  .foot-brand p{font-size:13px;color:var(--muted);margin-top:8px;max-width:340px}
+  .foot-links{display:flex;flex-direction:column;gap:8px;font-size:14px}
+  .foot-links b{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+  .foot-links a{color:var(--muted);font-weight:600}
+  .foot-links a:hover{color:var(--text)}
+  .copy{margin-top:28px;padding-top:18px;border-top:1px solid var(--border-soft);font-size:13px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head-in">
+    <a class="logo" href="#">
+      <span class="logo-mark"><img src="logo.png" alt="Arkael AI"></span>
+      <span>Arkael AI<small>Chat &amp; API</small></span>
+    </a>
+    <nav class="head-nav">
+      <a href="#chat">Chat</a>
+      <a href="#model">Model</a>
+      <a href="#paket">Paket</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://arkaelcliper.us.ci" target="_blank" rel="noopener">Arkael Clipper</a>
+      <a class="cta" href="#chat">Coba Gratis</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <span class="pill"><span class="dot"></span> Router AI aktif — gratis 500rb token</span>
+    <h1>Arkael AI<br><span class="grad">Chat AI &amp; API AI</span></h1>
+    <p class="sub">Satu API key untuk chat dan aplikasi kamu. <b>API AI mulai Rp3.000</b> — gratis 500rb token, tanpa daftar, tanpa kartu kredit.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#chat">Coba Gratis</a>
+      <a class="btn btn-ghost" href="#paket">Lihat Paket</a>
+    </div>
+    <p class="hero-note"><b>Gratis 500rb token</b> dengan kunci ARKAEL-GRATIS &nbsp;·&nbsp; Bayar QRIS (GoPay / ShopeePay) &nbsp;·&nbsp; OpenAI-compatible</p>
+  </div>
+
+  <!-- CHAT -->
+  <section id="chat" style="padding-top:10px">
+    <div class="chat-card">
+      <div class="chat-top">
+        <div class="chat-title">
+          <span class="avatar"><img src="logo.png" alt="Arkael AI"></span>
+          <span>Chat dengan Arkael AI</span>
+        </div>
+        <span class="mode-badge" id="modeBadge">Mode Gratis — 500rb token</span>
+      </div>
+
+      <div class="key-row">
+        <label for="apiKey">API key</label>
+        <input id="apiKey" type="password" placeholder="Tempel kunci Pro di sini (arkael-...)" autocomplete="off" spellcheck="false">
+        <span class="hint">Kosongkan untuk memakai kunci gratis <b>ARKAEL-GRATIS</b> (500rb token gratis). Kunci Pro tersimpan di browser kamu saja. Belum punya? <a href="#paket">Lihat paket</a>.</span>
+      </div>
+
+      <div id="chatLog" aria-live="polite">
+        <div class="msg ai sys">Halo, saya Arkael AI. Tulis pertanyaan kamu di bawah, lalu tekan kirim. Mode gratis dapat 500rb token — kalau habis, beli paket token di bawah.</div>
+      </div>
+
+      <div class="chat-input">
+        <textarea id="chatInput" rows="1" placeholder="Tulis pesan kamu di sini..." aria-label="Pesan untuk Arkael AI"></textarea>
+        <button class="send-btn" id="sendBtn" type="button" aria-label="Kirim pesan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+        </button>
+      </div>
+      <div class="chat-foot">
+        <span>Model: <code>arkael-ai</code> &nbsp;·&nbsp; Endpoint: <code>arkaelcliper.us.ci/v1</code></span>
+        <span>Enter untuk kirim · Shift+Enter baris baru</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODEL -->
+  <section id="model">
+    <div class="sec-head">
+      <span class="sec-kicker">Katalog Model</span>
+      <h2>Pilih model sesuai kebutuhan</h2>
+      <p>Setiap model punya multiplier — kuota berkurang sebesar token asli × multiplier model. Model hemat paling murah, model frontier paling kuat.</p>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-head">
+        <h3>Hemat</h3>
+        <span class="cat-mult">1x–2x</span>
+        <p>Biaya token paling rendah, cocok untuk tugas harian.</p>
+      </div>
+      <div class="cat-grid">
+        <div class="cat-card">
+          <div class="cat-name">GLM 5.3 Flash</div>
+          <div class="cat-meta"><span>Z.AI</span><b class="mult">1x</b></div>
+          <p>Paling murah, tugas harian</p>
+        </div>
+        <div class="cat-card">
+          <div class="cat-name">DeepSeek V4.1 Flash</div>
+          <div class="cat-meta"><span>DeepSeek</span><b class="mult">1x</b></div>
+          <p>Cepat dan murah</p>
+        </div>
+        <div class="cat-card">
+          <div class="cat-name">MiniMax M2.5</div>
+          <div class="cat-meta"><span>MiniMax</span><b class="mult">2x</b></div>
+          <p>Konteks panjang</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-head">
+        <h3>Seimbang</h3>
+        <span class="cat-mult">9x–10x</span>
+        <p>Kualitas naik, biaya masih wajar.</p>
+      </div>
+      <div class="cat-grid">
+        <div class="cat-card">
+          <div class="cat-name">DeepSeek V4 Pro</div>
+          <div class="cat-meta"><span>DeepSeek</span><b class="mult">9x</b></div>
+          <p>Pro untuk tugas berat</p>
+        </div>
+        <div class="cat-card">
+          <div class="cat-name">GLM 5.3</div>
+          <div class="cat-meta"><span>Z.AI</span><b class="mult">9x</b></div>
+          <p>Serbaguna</p>
+        </div>
+        <div class="cat-card">
+          <div class="cat-name">Mistral Medium 3.5</div>
+          <div class="cat-meta"><span>Mistral</span><b class="mult">10x</b></div>
+          <p>Seimbang dan andal</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-head">
+        <h3>Frontier</h3>
+        <span class="cat-mult">27x</span>
+        <p>Model terkuat yang masih murah, plus satu model premium.</p>
+      </div>
+      <div class="cat-grid">
+        <div class="cat-card">
+          <div class="cat-name">Grok 4.7</div>
+          <div class="cat-meta"><span>Grok</span><b class="mult">27x</b></div>
+          <p>Cepat dan pintar</p>
+        </div>
+        <div class="cat-card">
+          <div class="cat-name">Claude Sonnet 5.5</div>
+          <div class="cat-meta"><span>Anthropic (via Antigravity)</span><b class="mult">Harga terpisah</b></div>
+          <p>Paling pintar untuk coding dan tugas berat</p>
+          <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Tanya Harga</a>
+        </div>
+      </div>
+    </div>
+
+    <p class="flow-note">Kuota berkurang sebesar token asli × multiplier model. Model-model ini memakai kredit provider (AtmoRouter) — aktif setelah kredit diisi.</p>
+    <p class="flow-note">Claude Sonnet dijual terpisah dari paket token standar — chat bot untuk harga paket Sonnet.</p>
+
+    <div class="panel" style="margin-top:18px">
+      <h3>Base URL</h3>
+      <p class="small">Pakai alamat ini sebagai <code>base_url</code> di SDK OpenAI kamu.</p>
+      <div class="code-block" id="baseUrlCode">https://arkaelcliper.us.ci/v1</div>
+      <button class="copy-btn" type="button" data-copy="https://arkaelcliper.us.ci/v1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Salin Base URL
+      </button>
+
+      <h3 style="margin-top:22px">Contoh request</h3>
+      <div class="code-block" id="curlCode">curl https://arkaelcliper.us.ci/v1/chat/completions \
+  -H "Authorization: Bearer $ARKAEL_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"arkael-ai","messages":[{"role":"user","content":"halo"}]}'</div>
+      <button class="copy-btn" type="button" data-copy-target="curlCode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Salin contoh
+      </button>
+      <p class="flow-note">Ganti <b>$ARKAEL_KEY</b> dengan kunci Pro kamu. Jangan pernah menaruh key di repository publik. Daftar model lengkap: <b>GET /v1/models</b>.</p>
+    </div>
+  </section>
+
+  <!-- PAKET -->
+  <section id="paket">
+    <div class="sec-head">
+      <span class="sec-kicker">Paket &amp; Harga</span>
+      <h2>Harga berbasis token, tanpa langganan</h2>
+      <p>Bayar sekali, token langsung masuk ke kunci Pro kamu. Token tidak hangus dan tidak ada masa aktif — pakai kapan saja sampai habis.</p>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-card">
+        <span class="p-badge">Paling laris</span>
+        <div class="p-name">10 Juta Token</div>
+        <div class="p-price">Rp5.000</div>
+        <div class="p-desc">Buat coba-coba dan tugas harian.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">20 Juta Token</div>
+        <div class="p-price">Rp8.000</div>
+        <div class="p-desc">Buat pemakaian rutin tiap minggu.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">50 Juta Token</div>
+        <div class="p-price">Rp18.000</div>
+        <div class="p-desc">Buat kerja dan ngoding tiap hari.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">100 Juta Token</div>
+        <div class="p-price">Rp25.000</div>
+        <div class="p-desc">Buat pemakaian berat.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">200 Juta Token</div>
+        <div class="p-price">Rp45.000</div>
+        <div class="p-desc">Buat tim kecil atau proyek.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">500 Juta Token</div>
+        <div class="p-price">Rp105.000</div>
+        <div class="p-desc">Buat pemakaian besar.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">1 Miliar Token</div>
+        <div class="p-price">Rp200.000</div>
+        <div class="p-desc">Buat aplikasi dan layanan.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card">
+        <div class="p-name">2 Miliar Token</div>
+        <div class="p-price">Rp400.000</div>
+        <div class="p-desc">Paket terbesar, paling hemat.</div>
+        <div class="p-meta"><b>Sekali bayar</b> · tidak hangus</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+      <div class="price-card" style="grid-column:1/-1;justify-content:center;text-align:center">
+        <div class="p-name">Masih ragu?</div>
+        <div class="p-desc">Coba dulu mode gratis di chat atas — 500rb token, tanpa daftar. Kalau cocok, baru beli.</div>
+        <a class="buy-btn" href="#chat" style="background:var(--card2);border:1px solid var(--border-soft);box-shadow:none;max-width:280px;width:100%;margin-left:auto;margin-right:auto">Coba Gratis Dulu</a>
+      </div>
+    </div>
+    <div class="sec-head" style="margin-top:30px;margin-bottom:16px">
+      <span class="sec-kicker">Paket Spesial</span>
+      <h2 style="font-size:22px">Termurah, buat coba dulu</h2>
+      <p>Paket spesial berlaku 30 hari dan hanya untuk model Hemat. Paket reguler di atas tanpa masa aktif dan bisa untuk semua model.</p>
+    </div>
+    <div class="price-grid">
+      <div class="price-card">
+        <span class="p-badge">Termurah</span>
+        <div class="p-name">Spesial Hemat — 10 Juta Token</div>
+        <div class="p-price">Rp3.000</div>
+        <div class="p-desc">Buat coba model Hemat. Berlaku 30 hari.</div>
+        <div class="p-meta"><b>Khusus model Hemat</b> · GLM 5.3 Flash, DeepSeek V4.1 Flash, MiniMax M2.5</div>
+        <a class="buy-btn" href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Beli</a>
+      </div>
+    </div>
+    <p class="price-note">Paket reguler: token tidak hangus, tanpa langganan. Paket Spesial berlaku 30 hari. Kuota berkurang sebesar token × multiplier model. Pembayaran lewat <b>QRIS (GoPay / ShopeePay)</b> — tanpa kartu kredit.</p>
+  </section>
+
+  <!-- ARKAEL CLIPPER -->
+  <section id="clipper">
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(217,70,239,.08));border:1px solid var(--border);border-radius:20px;padding:22px">
+      <img src="logo.png" alt="Arkael Clipper" style="width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none">
+      <div style="flex:1;min-width:220px">
+        <span class="sec-kicker">Juga dari Arkael</span>
+        <h2 style="font-size:21px;line-height:1.3;margin:4px 0 6px">Butuh video jadi klip viral?</h2>
+        <p style="color:var(--muted);font-size:14px">Arkael Clipper — tempel link YouTube, AI cari momen terbaiknya, jadi klip 9:16 siap upload ke TikTok, Reels, dan Shorts. Gratis 1 klip pertama.</p>
+      </div>
+      <a href="https://arkaelcliper.us.ci" target="_blank" rel="noopener" class="buy-btn" style="flex:none">Buka Arkael Clipper</a>
+    </div>
+  </section>
+
+  <!-- CARA BELI -->
+  <section id="beli">
+    <div class="sec-head">
+      <span class="sec-kicker">Cara Beli</span>
+      <h2>Dari pilih paket sampai kunci aktif, lima langkah</h2>
+      <p>Tidak perlu daftar akun di web ini. Semua pembelian lewat bot Telegram Arkael Clipper.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Pilih paket token</h3>
+        <p>Pilih paket token di atas, lalu klik tombol <b>Beli</b> pada paket yang kamu mau.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Chat bot</h3>
+        <p>Tombol Beli membuka <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">@arkaelcliper_bot</a> di Telegram. Ikuti petunjuk di bot.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Bayar QRIS</h3>
+        <p>Bayar lewat QRIS pakai GoPay, ShopeePay, atau e-wallet lain. Pembayaran diperiksa otomatis.</p>
+      </div>
+      <div class="step">
+        <div class="num">4</div>
+        <h3>Kunci aktif</h3>
+        <p>Setelah lunas, kunci Pro berisi saldo token dikirim lewat DM Telegram dan juga tampil di website Arkael Clipper.</p>
+      </div>
+      <div class="step">
+        <div class="num">5</div>
+        <h3>Tempel &amp; pakai</h3>
+        <p>Tempel kunci Pro di kolom API key pada chat di atas — atau pakai sebagai Bearer token di aplikasimu. Token berkurang sesuai pemakaian × multiplier model.</p>
+      </div>
+    </div>
+    <p class="steps-foot">Paket token reguler tidak hangus dan tanpa masa aktif — pakai kapan saja sampai habis. Kalau kunci tidak muncul setelah bayar, kirim bukti bayar lewat website atau bot, lalu chat admin <b>@arqzey</b>.</p>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="sec-head">
+      <span class="sec-kicker">FAQ</span>
+      <h2>Pertanyaan yang sering ditanya</h2>
+    </div>
+
+    <details class="faq-item">
+      <summary>Apa itu Arkael AI?</summary>
+      <div class="faq-body">Arkael AI adalah layanan chat AI dan API AI dari Arkael. Kamu bisa chat langsung di halaman ini, atau memakai API-nya di aplikasi sendiri karena endpoint-nya kompatibel dengan OpenAI. Layanan ini memakai router AI yang sama dengan Arkael Clipper. Harga dihitung per token — tanpa langganan bulanan.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Berapa jatah gratisnya?</summary>
+      <div class="faq-body">Kunci gratis <code>ARKAEL-GRATIS</code> dapat 500rb token, tanpa daftar. Kalau token gratis habis, beli paket token mulai Rp3.000.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Bagaimana token &amp; multiplier dihitung?</summary>
+      <div class="faq-body">Setiap request memotong kuota sebesar jumlah token asli × multiplier model yang dipakai. Contoh: 1.000 token di model 1x memotong 1.000 token kuota; di model 10x memotong 10.000 token kuota. Lihat multiplier tiap model di katalog di atas.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apakah token hangus?</summary>
+      <div class="faq-body">Tidak. Paket token reguler tanpa masa aktif dan tanpa langganan — token tidak hangus, pakai kapan saja sampai habis.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Paket Spesial Rp3.000?</summary>
+      <div class="faq-body">Paket Spesial Hemat: 10 juta token seharga Rp3.000, khusus untuk 3 model Hemat (GLM 5.3 Flash, DeepSeek V4.1 Flash, MiniMax M2.5). Bedanya dengan paket reguler: paket spesial berlaku 30 hari sejak aktif, sedangkan paket reguler tanpa masa aktif dan bisa untuk semua model.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Model apa saja yang tersedia?</summary>
+      <div class="faq-body">Saat ini tersedia 7 model murah di bagian <a href="#model">Model</a>: GLM 5.3 Flash, DeepSeek V4.1 Flash, dan MiniMax M2.5 (hemat 1x–2x); DeepSeek V4 Pro, GLM 5.3, dan Mistral Medium 3.5 (seimbang 9x–10x); serta Grok 4.7 (frontier 27x). Claude Sonnet juga tersedia sebagai model premium dengan paket harga sendiri yang terpisah. Model-model ini memakai kredit provider (AtmoRouter).</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Bagaimana harga Claude Sonnet?</summary>
+      <div class="faq-body">Claude Sonnet punya paket harga sendiri yang terpisah dari paket token standar, karena harganya jauh lebih mahal dari model murah. Chat <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">@arkaelcliper_bot</a> untuk detail harga paket Sonnet.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Bagaimana kunci Pro bekerja?</summary>
+      <div class="faq-body">Setelah bayar, kamu menerima kunci Pro (format <code>arkael-...</code>) berisi saldo token lewat DM Telegram. Tempel kunci itu di kolom API key pada chat di atas, atau kirim sebagai header <code>Authorization: Bearer</code> saat memanggil API. Setiap panggilan memotong token sesuai pemakaian × multiplier model, maks 30 panggilan per menit per key.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apakah bisa dipakai di aplikasi sendiri?</summary>
+      <div class="faq-body">Bisa. Endpoint-nya OpenAI-compatible: base URL <code>https://arkaelcliper.us.ci/v1</code>, model <code>arkael-ai</code>, dan kunci Pro sebagai Bearer token. Jadi SDK atau tool apa pun yang mendukung OpenAI API bisa langsung dipakai — cukup ganti base URL dan model. Lihat contoh request di bagian <a href="#model">Katalog Model</a>.</div>
+    </details>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-in">
+      <div class="foot-brand">
+        <a class="logo" href="#">
+          <span class="logo-mark"><img src="logo.png" alt="Arkael AI"></span>
+          <span>Arkael AI<small>Chat &amp; API</small></span>
+        </a>
+        <p>Chat AI dan API AI OpenAI-compatible. Gratis 500rb token, paket token mulai Rp3.000, bayar QRIS.</p>
+      </div>
+      <div class="foot-links">
+        <b>Layanan</b>
+        <a href="https://arkaelcliper.us.ci" target="_blank" rel="noopener">Arkael Clipper — Pemotong Video AI</a>
+        <a href="#paket">Paket &amp; Harga</a>
+        <a href="#model">Model &amp; Endpoint</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="foot-links">
+        <b>Bantuan</b>
+        <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">Bot Telegram — @arkaelcliper_bot</a>
+        <a href="https://t.me/arqzey" target="_blank" rel="noopener">Admin — @arqzey</a>
+      </div>
+    </div>
+    <div class="copy">© 2026 Arkael AI · Satu router, dua web — Arkael Clipper &amp; Arkael AI</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var API_URL = "https://arkaelcliper.us.ci/v1/chat/completions";
+  var MODEL = "arkael-ai";
+  var FREE_KEY = "ARKAEL-GRATIS";
+  var LS_KEY = "arkaelai.key";
+
+  var log = document.getElementById("chatLog");
+  var input = document.getElementById("chatInput");
+  var sendBtn = document.getElementById("sendBtn");
+  var keyInput = document.getElementById("apiKey");
+  var modeBadge = document.getElementById("modeBadge");
+  var history = []; // [{role, content}] — hanya di memori, tidak disimpan
+  var busy = false;
+
+  // --- Mode Gratis / Pro ---
+  function currentKey(){
+    var k = (keyInput.value || "").trim();
+    return k ? k : FREE_KEY;
+  }
+  function refreshMode(){
+    var k = (keyInput.value || "").trim();
+    if (k && k !== FREE_KEY){
+      modeBadge.textContent = "Mode Pro";
+      modeBadge.classList.add("pro");
+    } else {
+      modeBadge.textContent = "Mode Gratis — 500rb token";
+      modeBadge.classList.remove("pro");
+    }
+  }
+  try {
+    var saved = localStorage.getItem(LS_KEY);
+    if (saved) keyInput.value = saved;
+  } catch(e){}
+  keyInput.addEventListener("input", function(){
+    try { localStorage.setItem(LS_KEY, keyInput.value.trim()); } catch(e){}
+    refreshMode();
+  });
+  refreshMode();
+
+  // --- Chat UI ---
+  function scrollLog(){ log.scrollTop = log.scrollHeight; }
+  function addMsg(role, text, extraClass){
+    var d = document.createElement("div");
+    d.className = "msg " + role + (extraClass ? " " + extraClass : "");
+    d.textContent = text;
+    log.appendChild(d);
+    scrollLog();
+    return d;
+  }
+  function setBusy(b){
+    busy = b;
+    sendBtn.disabled = b;
+    input.disabled = b;
+    if (!b) input.focus();
+  }
+
+  // --- Kirim ---
+  function send(){
+    if (busy) return;
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    addMsg("user", text);
+    history.push({role:"user", content:text});
+
+    var typing = addMsg("ai", "");
+    typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    setBusy(true);
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + currentKey()
+      },
+      body: JSON.stringify({ model: MODEL, messages: history })
+    })
+    .then(function(res){
+      if (!res.ok) {
+        return res.text().then(function(t){
+          var err = new Error("HTTP " + res.status);
+          err.status = res.status;
+          err.body = t;
+          throw err;
+        });
+      }
+      return res.json();
+    })
+    .then(function(data){
+      var reply = data && data.choices && data.choices[0] &&
+                  data.choices[0].message && data.choices[0].message.content;
+      if (!reply) throw new Error("empty");
+      typing.textContent = reply;
+      history.push({role:"assistant", content:reply});
+      scrollLog();
+    })
+    .catch(function(err){
+      history.pop(); // batalkan pesan user dari riwayat supaya bisa dikirim ulang
+      var msg;
+      if (err && err.status === 429){
+        msg = "Jatah gratis 500rb token kamu sudah habis, atau kunci Pro sudah melewati batas 30 panggilan/menit. Beli paket token di bagian Paket & Harga di bawah — mulai Rp3.000.";
+      } else if (err && (err.status === 401 || err.status === 403)){
+        msg = "API key tidak valid. Periksa lagi kunci Pro yang ditempel, atau kosongkan kolom API key untuk memakai mode gratis.";
+      } else if (err && err.message === "empty"){
+        msg = "Server menjawab tapi kosong. Coba kirim lagi.";
+      } else {
+        msg = "Tidak bisa terhubung ke server AI. Periksa koneksi internet kamu, lalu coba kirim lagi.";
+      }
+      typing.textContent = msg;
+      typing.classList.add("error");
+      scrollLog();
+    })
+    .finally(function(){ setBusy(false); });
+  }
+
+  sendBtn.addEventListener("click", send);
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+
+  // --- Tombol salin ---
+  function copyText(text, btn){
+    function done(){
+      var old = btn.textContent;
+      btn.textContent = "Disalin";
+      setTimeout(function(){ btn.textContent = old; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){ copyText(btn.getAttribute("data-copy"), btn); });
+  });
+  document.querySelectorAll("[data-copy-target]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var el = document.getElementById(btn.getAttribute("data-copy-target"));
+      if (el) copyText(el.textContent, btn);
+    });
+  });
+})();
+</script>
+</body>
+</html>
