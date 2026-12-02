@@ -221,6 +221,12 @@
   .head-nav a:hover{color:var(--text);background:var(--card2)}
   .head-nav a.cta{color:var(--on-accent);background:linear-gradient(135deg,var(--violet2),var(--violet));box-shadow:0 4px 18px var(--accent-shadow)}
   @media(max-width:640px){.head-nav a:not(.cta){display:none}}
+  /* Indikator Online (dot hijau berdenyut) */
+  .online-ind{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--green-soft);padding:6px 10px;border-radius:999px;border:1px solid rgba(52,211,153,.4);background:var(--green-bg)}
+  .online-ind .online-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:onlinePulse 1.8s ease-out infinite}
+  @keyframes onlinePulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.45)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  .online-ind.off{color:var(--muted);border-color:var(--border-soft);background:var(--card2)}
+  .online-ind.off .online-dot{background:#9ca3af;box-shadow:none;animation:none}
   .theme-picker{display:inline-flex;align-items:center;gap:6px;margin-right:2px}
   .theme-sw{width:20px;height:20px;border-radius:50%;border:2px solid rgba(128,128,128,.4);cursor:pointer;padding:0;flex:none}
   .theme-sw[data-theme="neon"]{background:linear-gradient(135deg,#a855f7,#d946ef)}
@@ -303,6 +309,7 @@
   .chat-card.trading .trade-pill{display:inline-flex}
   .chat-card.coding .trade-pill{display:inline-flex}
   .chat-card.makalah .trade-pill{display:inline-flex}
+  .chat-card.agama .trade-pill{display:inline-flex}
   .trade-note{
     display:none;margin:12px 16px 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;
     color:var(--muted);background:var(--accent-bg);border:1px solid var(--border-soft);
@@ -341,6 +348,33 @@
     font:inherit;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;
   }
   .makalah-sug button:hover{border-color:var(--violet)}
+  .agama-note{
+    display:none;margin:12px 16px 0;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;
+    color:var(--muted);background:var(--accent-bg);border:1px solid var(--border-soft);
+  }
+  .chat-card.agama .agama-note{display:block}
+  .agama-note b{color:var(--text)}
+  .agama-sug{display:none;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+  .chat-card.agama .agama-sug{display:flex}
+  .agama-sug button{
+    border:1px solid var(--border-soft);background:var(--input-bg);color:var(--accent-soft2);
+    font:inherit;font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;cursor:pointer;
+  }
+  .agama-sug button:hover{border-color:var(--violet)}
+  .trade-live{display:none;padding:10px 18px 0;font-size:12px;color:var(--muted)}
+  .chat-card.trading .trade-live{display:block}
+  .trade-live b{color:var(--green-soft)}
+  .new-chat-btn{margin-left:auto;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+  .new-chat-btn:hover{border-color:var(--accent-soft2)}
+  .saved-wrap{margin:8px 18px 0;font-size:13px;color:var(--muted)}
+  .saved-wrap summary{cursor:pointer;padding:4px 0}
+  .saved-list{margin-top:4px;display:grid;gap:6px}
+  .saved-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-soft);border-radius:10px;background:var(--card)}
+  .saved-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+  .saved-date{font-size:11px;color:var(--muted);white-space:nowrap}
+  .saved-btn{padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+  .saved-btn.danger{color:#f87171}
+  .saved-empty{font-size:12px;color:var(--muted);padding:2px 0}
   .key-row{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--border-soft);flex-wrap:wrap}
   .key-row label{font-size:13px;font-weight:600;color:var(--muted)}
   .key-row input{
@@ -492,6 +526,8 @@
   .steps-foot b{color:var(--accent-soft)}
 
   /* ---------- FAQ ---------- */
+  .faq-group{font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(--violet);margin:28px 0 12px}
+  .faq-group:first-of-type{margin-top:6px}
   .faq-item{
     background:var(--card);border:1px solid var(--border-soft);border-radius:14px;
     margin-bottom:10px;overflow:hidden;
@@ -532,6 +568,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       <span>Arkael AI<small>Chat &amp; API</small></span>
     </a>
     <nav class="head-nav">
+      <span class="online-ind" id="onlineInd"><span class="online-dot"></span><span id="onlineTxt">Online</span></span>
       <a href="#chat">Chat</a>
       <a href="#model">Model</a>
       <a href="#paket">Paket</a>
@@ -566,6 +603,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
         </div>
         <span class="mode-badge" id="modeBadge">Mode Gratis — 100rb token</span>
         <span class="trade-pill" id="modePill">Agen Trading</span>
+        <button class="new-chat-btn" id="newChatBtn" type="button" title="Mulai obrolan baru di mode ini">Obrolan Baru</button>
       </div>
 
       <div class="mode-row">
@@ -573,6 +611,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
         <button class="mode-chip" id="modeTrade" type="button">Agen Trading</button>
         <button class="mode-chip" id="modeCoding" type="button">Agen Coding</button>
         <button class="mode-chip" id="modeMakalah" type="button">Agen Makalah</button>
+        <button class="mode-chip" id="modeAgama" type="button">Agen Agama</button>
       </div>
 
       <div class="key-row">
@@ -585,14 +624,16 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
         <div class="msg ai sys">Halo, saya Arkael AI. Tulis pertanyaan kamu di bawah, lalu tekan kirim. Mode gratis dapat 100rb token — kalau habis, beli paket token di bawah.</div>
       </div>
 
-      <div class="trade-note"><b>Agen Trading aktif.</b> Jawaban memakai data pasar live (crypto, forex, saham) dan hanya berupa analisis &amp; riset — bukan saran keuangan. Agen ini tidak bisa mengeksekusi trading dan tidak terhubung ke broker. Trading berisiko rugi, selalu riset sendiri.</div>
+      <div class="trade-note"><b>Agen Trading aktif.</b> Jawaban memakai data pasar live (crypto, forex, saham, dan emas) dan hanya berupa analisis &amp; riset — bukan saran keuangan. Agen ini tidak bisa mengeksekusi trading dan tidak terhubung ke broker. Trading berisiko rugi, selalu riset sendiri.</div>
       <div class="coding-note"><b>Agen Coding aktif.</b> Bantu tulis, jelaskan, debug, dan perbaiki kode apa pun — JavaScript, Python, Java, PHP, HTML/CSS, dan lainnya. Jawaban berupa kode lengkap yang bisa langsung dipakai, plus penjelasan singkat berbahasa Indonesia.</div>
       <div class="makalah-note"><b>Agen Makalah aktif.</b> Bantu makalah dan tugas kuliah: outline, BAB I, tinjauan pustaka, pembahasan, kesimpulan &amp; saran, sampai daftar pustaka format APA. Bahasa formal akademik, struktur rapi, dan bisa dilanjutkan per BAB.</div>
+      <div class="agama-note"><b>Agen Agama aktif.</b> Bahas ilmu agama dengan hormat untuk semua agama di Indonesia — Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, dan aliran kepercayaan. Sebutkan agamanya supaya jawabannya sesuai, lengkap dengan rujukan kitab bila relevan.</div>
       <div class="trade-sug">
         <button type="button" data-q="Analisa BTC hari ini, gimana trennya?">Analisa BTC</button>
         <button type="button" data-q="EURUSD dan USD/IDR sekarang berapa?">EUR/USD &amp; USD/IDR</button>
         <button type="button" data-q="Saham BBCA hari ini, layak beli?">Saham BBCA</button>
         <button type="button" data-q="Bagaimana IHSG hari ini?">IHSG</button>
+        <button type="button" data-q="Harga emas hari ini berapa per gram?">Harga emas</button>
       </div>
       <div class="coding-sug">
         <button type="button" data-q="Buatkan game ular pakai HTML, CSS, dan JavaScript dalam satu file">Game ular HTML</button>
@@ -606,6 +647,17 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
         <button type="button" data-q="Buatkan kesimpulan dan saran untuk makalah tentang 'Pengaruh Media Sosial terhadap Prestasi Belajar Siswa SMA'">Buatkan kesimpulan</button>
         <button type="button" data-q="Buatkan contoh daftar pustaka format APA untuk makalah saya: buku, jurnal, dan sumber website. Jelaskan format tiap jenisnya.">Daftar pustaka APA</button>
       </div>
+      <div class="agama-sug">
+        <button type="button" data-q="Jelaskan rukun Islam dan maknanya dalam kehidupan sehari-hari">Rukun Islam</button>
+        <button type="button" data-q="Apa arti Natal bagi umat Kristen?">Arti Natal</button>
+        <button type="button" data-q="Jelaskan ajaran Tri Hita Karana dalam agama Hindu">Tri Hita Karana</button>
+        <button type="button" data-q="Bagaimana cara sembahyang dalam agama Konghucu?">Sembahyang Konghucu</button>
+      </div>
+      <div class="trade-live"><b>Data pasar live</b> — diperbarui tiap 60 detik. Jawaban selalu menyebut tanggal &amp; jam data (WIB).</div>
+      <details class="saved-wrap" id="savedWrap">
+        <summary>Obrolan tersimpan (<span id="savedCount">0</span>)</summary>
+        <div class="saved-list" id="savedList"></div>
+      </details>
 
       <div class="chat-input">
         <textarea id="chatInput" rows="1" placeholder="Tulis pesan kamu di sini..." aria-label="Pesan untuk Arkael AI"></textarea>
@@ -882,16 +934,19 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
     <div class="sec-head">
       <span class="sec-kicker">FAQ</span>
       <h2>Pertanyaan yang sering ditanya</h2>
+      <p>Semua yang perlu kamu tahu tentang Arkael AI: gratisnya, agen-agennya, harganya, dan API-nya.</p>
     </div>
+
+    <h3 class="faq-group">Gratis &amp; Token</h3>
 
     <details class="faq-item">
       <summary>Apa itu Arkael AI?</summary>
-      <div class="faq-body">Arkael AI adalah layanan chat AI dan API AI dari Arkael. Kamu bisa chat langsung di halaman ini, atau memakai API-nya di aplikasi sendiri karena endpoint-nya kompatibel dengan OpenAI. Layanan ini memakai router AI yang sama dengan Arkael Clipper. Harga dihitung per token — tanpa langganan bulanan.</div>
+      <div class="faq-body">Arkael AI adalah layanan chat AI dan API AI dari Arkael — OpenAI-compatible, jadi bisa dipakai di aplikasi sendiri. Gratis 100rb token tanpa daftar, harga paket mulai Rp3.000, dan ada 5 agen spesialis: Chat Biasa, Agen Trading, Agen Coding, Agen Makalah, dan Agen Agama. Harga dihitung per token, tanpa langganan bulanan.</div>
     </details>
 
     <details class="faq-item">
       <summary>Berapa jatah gratisnya?</summary>
-      <div class="faq-body">Kunci gratis <code>ARKAEL-GRATIS</code> dapat 100rb token, tanpa daftar. Kalau token gratis habis, beli paket token mulai Rp3.000.</div>
+      <div class="faq-body">Kunci gratis <code>ARKAEL-GRATIS</code> dapat 100rb token, tanpa daftar dan tanpa kartu kredit. Kalau token gratis habis, beli paket token mulai Rp3.000.</div>
     </details>
 
     <details class="faq-item">
@@ -901,7 +956,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
 
     <details class="faq-item">
       <summary>Apakah token hangus?</summary>
-      <div class="faq-body">Tidak. Paket token reguler tanpa masa aktif dan tanpa langganan — token tidak hangus, pakai kapan saja sampai habis.</div>
+      <div class="faq-body">Tidak. Paket token reguler tanpa masa aktif dan tanpa langganan — token tidak hangus, pakai kapan saja sampai habis. Hanya Paket Spesial Rp3.000 yang berlaku 30 hari.</div>
     </details>
 
     <details class="faq-item">
@@ -909,14 +964,38 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       <div class="faq-body">Paket Spesial Hemat: 10 juta token seharga Rp3.000, khusus untuk 3 model Hemat (GLM 5.3 Flash, DeepSeek V4.1 Flash, MiniMax M2.5). Bedanya dengan paket reguler: paket spesial berlaku 30 hari sejak aktif, sedangkan paket reguler tanpa masa aktif dan bisa untuk semua model.</div>
     </details>
 
+    <h3 class="faq-group">Agen-Agen</h3>
+
     <details class="faq-item">
-      <summary>Model apa saja yang tersedia?</summary>
-      <div class="faq-body">Saat ini tersedia 7 model murah di bagian <a href="#model">Model</a>: GLM 5.3 Flash, DeepSeek V4.1 Flash, dan MiniMax M2.5 (hemat 1x–2x); DeepSeek V4 Pro, GLM 5.3, dan Mistral Medium 3.5 (seimbang 9x–10x); serta Grok 4.7 (frontier 27x). Claude Sonnet juga tersedia sebagai model premium dengan paket harga sendiri yang terpisah. Model-model ini memakai kredit provider (AtmoRouter).</div>
+      <summary>Apa saja agen di Arkael AI?</summary>
+      <div class="faq-body">Ada 5 mode di chat: <b>Chat Biasa</b> untuk tanya apa saja; <b>Agen Trading</b> untuk analisis crypto, forex, saham, dan emas dari data pasar live; <b>Agen Coding</b> untuk menulis, menjelaskan, dan memperbaiki kode; <b>Agen Makalah</b> untuk makalah dan tugas kuliah; dan <b>Agen Agama</b> untuk bahas ilmu agama semua agama di Indonesia. Semua agen memotong token seperti chat biasa — tidak ada biaya tambahan.</div>
     </details>
 
     <details class="faq-item">
-      <summary>Bagaimana harga Claude Sonnet?</summary>
-      <div class="faq-body">Claude Sonnet punya paket harga sendiri yang terpisah dari paket token standar, karena harganya jauh lebih mahal dari model murah. Chat <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">@arkaelcliper_bot</a> untuk detail harga paket Sonnet.</div>
+      <summary>Apa itu Agen Trading Arkael AI?</summary>
+      <div class="faq-body">Agen Trading adalah mode khusus untuk analisis dan riset pasar crypto, forex, saham, dan emas. Aktifkan tombol "Agen Trading" di atas kolom chat, lalu tanyakan analisa apa pun — misalnya "Analisa BTC hari ini", "Harga emas hari ini berapa per gram?", "EUR/USD mau ke mana?", atau "Saham BBCA layak beli?". Jawabannya memakai data pasar live dan selalu menyebut tanggal &amp; jam data (WIB), bukan sekadar pengetahuan lama model.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Agen Coding Arkael AI?</summary>
+      <div class="faq-body">Agen Coding membantu coding apa pun: menulis kode baru, menjelaskan kode, mencari dan memperbaiki error, sampai membuat program utuh dalam satu file. Aktifkan tombol "Agen Coding", lalu minta apa saja — misalnya "Buatkan game ular pakai HTML" atau tempel kode yang error. Jawabannya berupa kode lengkap yang bisa langsung dipakai, plus penjelasan singkat berbahasa Indonesia. Token dipotong seperti chat biasa.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Agen Makalah Arkael AI?</summary>
+      <div class="faq-body">Agen Makalah membantu makalah dan tugas kuliah: outline, BAB I (latar belakang, rumusan masalah, tujuan), tinjauan pustaka, pembahasan, kesimpulan &amp; saran, sampai daftar pustaka format APA. Bahasanya formal akademik Indonesia, strukturnya rapi, dan bisa dilanjutkan per BAB. Agen tidak mengarang sumber atau rujukan. Token dipotong seperti chat biasa.</div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Apa itu Agen Agama Arkael AI?</summary>
+      <div class="faq-body">Agen Agama membahas ilmu agama dengan hormat untuk semua agama di Indonesia — Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, dan aliran kepercayaan. Sebutkan agamanya supaya jawabannya sesuai, misalnya "Jelaskan rukun Islam" atau "Apa arti Natal bagi umat Kristen?". Rujukan kitab disertakan bila relevan, tanpa mengarang ayat atau dalil. Untuk hal sensitif, agen menganjurkan bertanya ke pemuka agama. Token dipotong seperti chat biasa.</div>
+    </details>
+
+    <h3 class="faq-group">Pembelian &amp; Harga</h3>
+
+    <details class="faq-item">
+      <summary>Bagaimana cara beli paket token?</summary>
+      <div class="faq-body">Klik tombol "Beli" di bagian <a href="#paket">Paket &amp; Harga</a> — kamu diarahkan ke bot Telegram <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">@arkaelcliper_bot</a>. Bayar lewat QRIS (GoPay / ShopeePay), lalu kunci Pro berisi saldo token dikirim lewat DM Telegram. Harga mulai Rp3.000, token reguler tidak hangus.</div>
     </details>
 
     <details class="faq-item">
@@ -925,14 +1004,23 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
     </details>
 
     <details class="faq-item">
+      <summary>Bagaimana harga Claude Sonnet?</summary>
+      <div class="faq-body">Claude Sonnet punya paket harga sendiri yang terpisah dari paket token standar, karena harganya jauh lebih mahal dari model murah. Chat <a href="https://t.me/arkaelcliper_bot" target="_blank" rel="noopener">@arkaelcliper_bot</a> untuk detail harga paket Sonnet.</div>
+    </details>
+
+    <h3 class="faq-group">API</h3>
+
+    <details class="faq-item">
       <summary>Apakah bisa dipakai di aplikasi sendiri?</summary>
       <div class="faq-body">Bisa. Endpoint-nya OpenAI-compatible: base URL <code>https://arkaelcliper.us.ci/v1</code>, model <code>arkael-ai</code>, dan kunci Pro sebagai Bearer token. Jadi SDK atau tool apa pun yang mendukung OpenAI API bisa langsung dipakai — cukup ganti base URL dan model. Lihat contoh request di bagian <a href="#model">Katalog Model</a>.</div>
     </details>
 
     <details class="faq-item">
-      <summary>Apa itu Agen Trading Arkael AI?</summary>
-      <div class="faq-body">Agen Trading adalah mode khusus di chat Arkael AI untuk analisis dan riset pasar crypto, forex, dan saham. Aktifkan tombol "Agen Trading" di atas kolom chat, lalu tanyakan analisa apa pun — misalnya "Analisa BTC hari ini", "EUR/USD mau ke mana?", atau "Saham BBCA layak beli?". Jawabannya memakai data pasar live, bukan sekadar pengetahuan lama model.</div>
+      <summary>Model apa saja yang tersedia?</summary>
+      <div class="faq-body">Saat ini tersedia 7 model murah di bagian <a href="#model">Model</a>: GLM 5.3 Flash, DeepSeek V4.1 Flash, dan MiniMax M2.5 (hemat 1x–2x); DeepSeek V4 Pro, GLM 5.3, dan Mistral Medium 3.5 (seimbang 9x–10x); serta Grok 4.7 (frontier 27x). Claude Sonnet juga tersedia sebagai model premium dengan paket harga sendiri yang terpisah. Model-model ini memakai kredit provider (AtmoRouter).</div>
     </details>
+
+    <h3 class="faq-group">Trading</h3>
 
     <details class="faq-item">
       <summary>Apakah Agen Trading bisa beli/jual otomatis?</summary>
@@ -941,17 +1029,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
 
     <details class="faq-item">
       <summary>Dari mana data pasar Agen Trading? Apakah memotong token?</summary>
-      <div class="faq-body">Data live diambil dari sumber gratis: CoinGecko (crypto), Frankfurter/kurs referensi ECB (forex), dan Yahoo Finance (saham). Emas (XAU) tidak didukung. Jawaban Agen Trading memotong token seperti chat biasa (jumlah token × multiplier model yang dipakai) — tidak ada biaya tambahan. Data pasar di-cache 60 detik supaya hemat.</div>
-    </details>
-
-    <details class="faq-item">
-      <summary>Apa itu Agen Coding Arkael AI?</summary>
-      <div class="faq-body">Agen Coding adalah mode khusus di chat Arkael AI untuk membantu coding apa pun: menulis kode baru, menjelaskan kode, mencari dan memperbaiki error, sampai membuat program utuh dalam satu file. Aktifkan tombol "Agen Coding" di atas kolom chat, lalu minta apa saja — misalnya "Buatkan game ular pakai HTML" atau tempel kode yang error. Jawabannya berupa kode lengkap yang bisa langsung dipakai, plus penjelasan singkat berbahasa Indonesia. Token dipotong seperti chat biasa, tidak ada biaya tambahan.</div>
-    </details>
-
-    <details class="faq-item">
-      <summary>Apa itu Agen Makalah Arkael AI?</summary>
-      <div class="faq-body">Agen Makalah adalah mode khusus di chat Arkael AI untuk membantu makalah dan tugas kuliah: outline, BAB I (latar belakang, rumusan masalah, tujuan), tinjauan pustaka, pembahasan, kesimpulan &amp; saran, sampai daftar pustaka format APA. Bahasanya formal akademik Indonesia, strukturnya rapi dengan heading, dan bisa dilanjutkan per BAB. Agen tidak mengarang sumber atau rujukan — kalau sumber aslinya tidak diketahui, yang diberikan hanya format rujukannya saja. Token dipotong seperti chat biasa, tidak ada biaya tambahan.</div>
+      <div class="faq-body">Data live diambil dari sumber gratis: CoinGecko (crypto), Frankfurter/kurs referensi ECB (forex), dan Yahoo Finance (saham dan emas — harga emas dari GC=F, emas berjangka COMEX, dikonversi ke Rp/gram), diperbarui tiap 60 detik. Setiap jawaban menyebut tanggal &amp; jam data (WIB) supaya kamu yakin datanya baru. Jawaban Agen Trading memotong token seperti chat biasa (jumlah token × multiplier model yang dipakai) — tidak ada biaya tambahan.</div>
     </details>
   </section>
 
@@ -1016,7 +1094,87 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
   var sendBtn = document.getElementById("sendBtn");
   var keyInput = document.getElementById("apiKey");
   var modeBadge = document.getElementById("modeBadge");
-  var history = []; // [{role, content}] — hanya di memori, tidak disimpan
+  var history = []; // riwayat mode + kunci aktif — dimuat dari localStorage per mode & per API key
+  // --- Riwayat chat per mode + per API key (tiap agen punya obrolan sendiri) ---
+  var LS_HIST = "arkaelai.hist.v1";
+  var LS_SAVED = "arkaelai.saved.v1";
+  var histStore = {}, savedStore = {};
+  function lsRead(k){ try { var v = JSON.parse(localStorage.getItem(k) || "{}"); return (v && typeof v === "object") ? v : {}; } catch(e){ return {}; } }
+  function lsWrite(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  function keyId(){
+    var k = (keyInput.value || "").trim();
+    if (!k || k === FREE_KEY) return "gratis";
+    var h = 5381;
+    for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0;
+    return "k" + h.toString(36);
+  }
+  function histCtx(){ return chatMode + ":" + keyId(); }
+  var curCtx = null; // konteks (mode:kunci) dari riwayat yang sedang dimuat — dipakai saat menyimpan, supaya ganti kunci tidak menimpa konteks baru dengan riwayat lama
+  function loadHist(){ var a = histStore[curCtx]; return Array.isArray(a) ? a.slice() : []; }
+  function saveHist(){ if (!curCtx) return; histStore[curCtx] = history.slice(-100); lsWrite(LS_HIST, histStore); }
+  function loadSaved(){ var a = savedStore[curCtx]; return Array.isArray(a) ? a : []; }
+  function saveSavedList(list){ if (!curCtx) return; savedStore[curCtx] = list.slice(0, 20); lsWrite(LS_SAVED, savedStore); }
+  function renderSaved(){
+    var list = loadSaved();
+    var wrap = document.getElementById("savedWrap");
+    if (wrap) wrap.open = list.length > 0; /* buka otomatis kalau ada simpanan */
+    var cnt = document.getElementById("savedCount");
+    if (cnt) cnt.textContent = list.length;
+    var box = document.getElementById("savedList");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!list.length){ box.innerHTML = '<div class="saved-empty">Belum ada obrolan tersimpan di mode ini.</div>'; return; }
+    list.forEach(function(it){
+      var row = document.createElement("div"); row.className = "saved-item";
+      var t = document.createElement("span"); t.className = "saved-title"; t.textContent = it.title || "Obrolan";
+      var d = document.createElement("span"); d.className = "saved-date"; d.textContent = it.at || "";
+      var open = document.createElement("button"); open.type = "button"; open.className = "saved-btn"; open.textContent = "Buka";
+      open.addEventListener("click", function(){ openSaved(it.id); });
+      var del = document.createElement("button"); del.type = "button"; del.className = "saved-btn danger"; del.textContent = "Hapus";
+      del.addEventListener("click", function(){ deleteSaved(it.id); });
+      row.appendChild(t); row.appendChild(d); row.appendChild(open); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  function archiveCurrent(){
+    if (!history.length) return;
+    var first = null;
+    for (var i = 0; i < history.length; i++) if (history[i].role === "user"){ first = history[i].content; break; }
+    var list = loadSaved();
+    list.unshift({ id: "s" + Date.now().toString(36), title: (first || "Obrolan").slice(0, 40), at: new Date().toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), msgs: history.slice() });
+    saveSavedList(list);
+  }
+  function newChat(){
+    archiveCurrent();
+    history = [];
+    saveHist();
+    renderLog();
+  }
+  function openSaved(id){
+    var list = loadSaved(), it = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id){ it = list[i]; break; }
+    if (!it) return;
+    archiveCurrent();
+    history = (it.msgs || []).slice();
+    saveSavedList(list.filter(function(x){ return x.id !== id; }));
+    saveHist();
+    renderLog();
+  }
+  function deleteSaved(id){
+    saveSavedList(loadSaved().filter(function(x){ return x.id !== id; }));
+    renderSaved();
+  }
+  function renderLog(){
+    log.innerHTML = "";
+    if (!history.length){
+      var meta = MODE_META[chatMode];
+      addMsg("ai", meta ? meta.intro : "Halo, saya Arkael AI. Tulis pertanyaan kamu di bawah, lalu tekan kirim. Mode gratis dapat 100rb token — kalau habis, beli paket token di bawah.");
+    } else {
+      history.forEach(function(m){ addMsg(m.role, m.content); });
+    }
+    renderSaved();
+  }
+  histStore = lsRead(LS_HIST); savedStore = lsRead(LS_SAVED);
   var busy = false;
 
   // --- Mode agen: Chat Biasa / Trading / Coding / Makalah ---
@@ -1026,36 +1184,45 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
     chat: document.getElementById("modeChat"),
     trading: document.getElementById("modeTrade"),
     coding: document.getElementById("modeCoding"),
-    makalah: document.getElementById("modeMakalah")
+    makalah: document.getElementById("modeMakalah"),
+    agama: document.getElementById("modeAgama")
   };
-  var chatMode = "chat"; // chat | trading | coding | makalah
+  var chatMode = "chat"; // chat | trading | coding | makalah | agama
   var tradeMode = false; // dipertahankan: dikirim sebagai body.trade seperti sebelumnya
   var MODE_META = {
-    trading: {pill:"Agen Trading", ph:"Tanya analisa BTC, EUR/USD, BBCA, IHSG...", intro:"Mode Agen Trading aktif. Saya menganalisis crypto, forex, dan saham dari data pasar live. Coba tanya: \"Analisa BTC hari ini\" atau \"Saham BBCA layak beli?\" — ini hanya analisis & riset, bukan saran keuangan."},
+    trading: {pill:"Agen Trading", ph:"Tanya analisa BTC, emas, EUR/USD, BBCA, IHSG...", intro:"Mode Agen Trading aktif. Saya menganalisis crypto, forex, saham, dan emas dari data pasar live. Coba tanya: \"Analisa BTC hari ini\", \"Harga emas hari ini berapa per gram?\", atau \"Saham BBCA layak beli?\" — ini hanya analisis & riset, bukan saran keuangan."},
     coding: {pill:"Agen Coding", ph:"Minta kode, jelaskan, atau perbaiki error...", intro:"Mode Agen Coding aktif. Saya bantu tulis, jelaskan, debug, dan perbaiki kode apa pun — JavaScript, Python, Java, PHP, HTML/CSS, dan lainnya. Minta program utuh atau tempel kode yang error."},
-    makalah: {pill:"Agen Makalah", ph:"Tulis topik atau judul makalah kamu...", intro:"Mode Agen Makalah aktif. Saya bantu makalah dan tugas kuliah: outline, BAB I, tinjauan pustaka, pembahasan, kesimpulan & saran, sampai daftar pustaka format APA. Tulis topik atau judul makalah kamu."}
+    makalah: {pill:"Agen Makalah", ph:"Tulis topik atau judul makalah kamu...", intro:"Mode Agen Makalah aktif. Saya bantu makalah dan tugas kuliah: outline, BAB I, tinjauan pustaka, pembahasan, kesimpulan & saran, sampai daftar pustaka format APA. Tulis topik atau judul makalah kamu."},
+    agama: {pill:"Agen Agama", ph:"Tanya soal agama apa pun, sebutkan agamanya...", intro:"Mode Agen Agama aktif. Saya bahas ilmu agama dengan hormat untuk semua agama di Indonesia — Islam, Kristen, Katolik, Hindu, Buddha, Konghucu, dan aliran kepercayaan. Sebutkan agamanya supaya jawabannya sesuai, misalnya: \"Jelaskan rukun Islam\" atau \"Apa arti Natal bagi umat Kristen?\""}
   };
   function setMode(m){
     if (chatMode === m) return;
+    saveHist();
     chatMode = m;
     tradeMode = (m === "trading");
     chatCard.classList.toggle("trading", m === "trading");
     chatCard.classList.toggle("coding", m === "coding");
     chatCard.classList.toggle("makalah", m === "makalah");
+    chatCard.classList.toggle("agama", m === "agama");
     modeBtns.chat.classList.toggle("active", m === "chat");
     modeBtns.trading.classList.toggle("active", m === "trading");
     modeBtns.coding.classList.toggle("active", m === "coding");
     modeBtns.makalah.classList.toggle("active", m === "makalah");
+    modeBtns.agama.classList.toggle("active", m === "agama");
     var meta = MODE_META[m];
     modePill.textContent = meta ? meta.pill : "";
     input.placeholder = meta ? meta.ph : "Tulis pesan kamu di sini...";
-    if (meta) addMsg("ai", meta.intro);
+    curCtx = histCtx();
+    history = loadHist();
+    renderLog();
   }
   modeBtns.chat.addEventListener("click", function(){ setMode("chat"); });
   modeBtns.trading.addEventListener("click", function(){ setMode("trading"); });
   modeBtns.coding.addEventListener("click", function(){ setMode("coding"); });
   modeBtns.makalah.addEventListener("click", function(){ setMode("makalah"); });
-  document.querySelectorAll(".trade-sug button, .coding-sug button, .makalah-sug button").forEach(function(b){
+  modeBtns.agama.addEventListener("click", function(){ setMode("agama"); });
+  document.getElementById("newChatBtn").addEventListener("click", function(){ if (!busy) newChat(); });
+  document.querySelectorAll(".trade-sug button, .coding-sug button, .makalah-sug button, .agama-sug button").forEach(function(b){
     b.addEventListener("click", function(){ input.value = b.getAttribute("data-q"); if (!busy) send(); });
   });
 
@@ -1083,6 +1250,18 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
     refreshMode();
   });
   refreshMode();
+  // Ganti kunci = ganti konteks obrolan (riwayat per mode + per kunci)
+  keyInput.addEventListener("change", function(){
+    saveHist();
+    curCtx = histCtx();
+    history = loadHist();
+    renderLog();
+    refreshMode();
+  });
+  // Muat riwayat mode + kunci aktif (Chat Biasa / gratis saat pertama buka)
+  curCtx = histCtx();
+  history = loadHist();
+  renderLog();
 
   // --- Chat UI ---
   function scrollLog(){ log.scrollTop = log.scrollHeight; }
@@ -1109,6 +1288,7 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
     input.value = "";
     addMsg("user", text);
     history.push({role:"user", content:text});
+    saveHist();
 
     var typing = addMsg("ai", "");
     typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
@@ -1142,10 +1322,12 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       if (!reply) throw new Error("empty");
       typing.textContent = reply;
       history.push({role:"assistant", content:reply});
+      saveHist();
       scrollLog();
     })
     .catch(function(err){
       history.pop(); // batalkan pesan user dari riwayat supaya bisa dikirim ulang
+      saveHist();
       var msg;
       if (err && err.status === 429){
         msg = "Jatah gratis 100rb token kamu sudah habis, atau kunci Pro sudah melewati batas 30 panggilan/menit. Beli paket token di bagian Paket & Harga di bawah — mulai Rp3.000.";
@@ -1197,6 +1379,21 @@ try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang",
       if (el) copyText(el.textContent, btn);
     });
   });
+
+  // --- Indikator Online: cek sekali saat load ---
+  (function(){
+    var ind = document.getElementById("onlineInd");
+    var txt = document.getElementById("onlineTxt");
+    if (!ind || !txt) return;
+    try {
+      fetch("/api/health", {signal: AbortSignal.timeout(5000)}).then(function(res){
+        if (!res.ok) throw new Error("http " + res.status);
+        ind.classList.remove("off"); txt.textContent = "Online";
+      }).catch(function(){
+        ind.classList.add("off"); txt.textContent = "Offline";
+      });
+    } catch(e){ /* biarkan tampil statis Online */ }
+  })();
 
   // --- Theme switcher ---
   var THEME_KEY = "arkael-ai-theme";
