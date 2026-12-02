@@ -29,7 +29,7 @@ Bedanya, web ini fokus ke AI saja: pengunjung bisa chat langsung dengan model
 | Paket | Harga |
 |---|---|
 | 10 Juta Token | Rp5.000 |
-| 20 Juta Token | Rp8.000 |
+| 20 Juta Token | Rp10.000 |
 | 50 Juta Token | Rp18.000 |
 | 100 Juta Token | Rp25.000 |
 | 200 Juta Token | Rp45.000 |
