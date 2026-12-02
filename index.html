@@ -1821,35 +1821,66 @@ System.out.println(res.body());</div>
   try { var __v0 = localStorage.getItem(LS_VOICE); if (__v0 === "ardi" || __v0 === "gadis") VOICE = __v0; } catch(e){}
   var curAudio = null, curSpkBtn = null;
   function stopVoice(){
+    spkGen++;
     try { if (curAudio){ curAudio.pause(); curAudio = null; } } catch(e){}
     if (curSpkBtn){ curSpkBtn.classList.remove("playing"); curSpkBtn.disabled = false; var s = curSpkBtn.querySelector("span"); if (s) s.textContent = t("listen"); curSpkBtn = null; }
   }
+  var spkGen = 0;
+  function splitTts(txt, max){
+    var chunks = [], cur = "";
+    var re = /[^.!?\n]+[.!?\n]+|[^.!?\n]+$/g, m;
+    while ((m = re.exec(txt))){
+      var s = m[0].trim();
+      if (!s) continue;
+      if ((cur ? cur + " " + s : s).length > max){
+        if (cur) chunks.push(cur);
+        cur = s;
+      } else {
+        cur = cur ? cur + " " + s : s;
+      }
+      while (cur.length > max){ chunks.push(cur.slice(0, max)); cur = cur.slice(max).trim(); }
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
   function speakText(text, btn){
-    if (curSpkBtn === btn && curAudio){ stopVoice(); return; }
+    if (curSpkBtn === btn){ stopVoice(); return; }
     stopVoice();
-    // Server /api/tts menolak teks >2000 karakter (HTTP 400); jawaban agen
-    // (Makalah/Trading/dll) sering lebih panjang, jadi bersihkan seperti
-    // server lalu potong ke 2000 karakter supaya tetap terbaca.
-    var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/[*_`#>\[\]()]/g, "").replace(/\s+/g, " ").trim().slice(0, 2000);
-    if (!clean){ btn.disabled = false; btn.classList.remove("playing"); var l0 = btn.querySelector("span"); if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } return; }
+    // Server /api/tts menolak teks >2000 karakter (HTTP 400); jawaban panjang
+    // (kisah, Makalah, dll) dibacakan sampai habis: potong per kalimat
+    // (maks 2000 karakter tiap potongan) lalu putar berurutan sampai selesai.
+    var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/[*_`#>\[\]()]/g, "").replace(/\s+/g, " ").trim();
+    var chunks = splitTts(clean, 2000);
+    if (!chunks.length){ btn.disabled = false; btn.classList.remove("playing"); var l0 = btn.querySelector("span"); if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } return; }
+    var gen = ++spkGen;
     btn.disabled = true; btn.classList.add("playing");
     var lbl = btn.querySelector("span"); if (lbl) lbl.textContent = t("listenLoading");
-    fetch("/api/tts", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:clean, voice:VOICE})})
-    .then(function(res){ if (!res.ok) throw new Error("tts " + res.status); return res.blob(); })
-    .then(function(blob){
-      var url = URL.createObjectURL(blob);
-      var a = new Audio(url);
-      curAudio = a; curSpkBtn = btn;
-      if (lbl) lbl.textContent = t("listenStop");
-      a.onended = function(){ URL.revokeObjectURL(url); stopVoice(); };
-      a.onerror = function(){ URL.revokeObjectURL(url); stopVoice(); };
-      btn.disabled = false;
-      return a.play();
-    })
-    .catch(function(){
-      stopVoice(); btn.disabled = false;
-      if (lbl){ lbl.textContent = t("listenFail"); setTimeout(function(){ if (lbl) lbl.textContent = t("listen"); }, 2000); }
-    });
+    curSpkBtn = btn;
+    var i = 0;
+    function playNext(){
+      if (gen !== spkGen) return;
+      if (i >= chunks.length){ stopVoice(); return; }
+      var chunk = chunks[i++];
+      fetch("/api/tts", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunk, voice:VOICE})})
+      .then(function(res){ if (!res.ok) throw new Error("tts " + res.status); return res.blob(); })
+      .then(function(blob){
+        if (gen !== spkGen) return;
+        var url = URL.createObjectURL(blob);
+        var a = new Audio(url);
+        curAudio = a;
+        if (lbl) lbl.textContent = t("listenStop");
+        a.onended = function(){ URL.revokeObjectURL(url); curAudio = null; playNext(); };
+        a.onerror = function(){ URL.revokeObjectURL(url); curAudio = null; if (gen === spkGen) stopVoice(); };
+        btn.disabled = false;
+        return a.play();
+      })
+      .catch(function(){
+        if (gen !== spkGen) return;
+        stopVoice(); btn.disabled = false;
+        if (lbl){ lbl.textContent = t("listenFail"); setTimeout(function(){ if (lbl) lbl.textContent = t("listen"); }, 2000); }
+      });
+    }
+    playNext();
   }
   var IC_SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
   function addListenBtn(msgEl, text){
