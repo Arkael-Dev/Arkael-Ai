@@ -2967,6 +2967,14 @@ log.addEventListener("click", function(e){
       }
       addToolbar(typing, reply);
       addListenBtn(typing, reply);
+      // Manhua: suara narasi otomatis diputar begitu jawaban selesai
+      // (khusus mode manhua saja — mode lain tetap harus tekan Dengarkan).
+      // Berlaku juga saat lanjut episode (tombol Lanjut / ketik "iya"),
+      // karena semua narasi baru lewat finalizeReply ini.
+      if (chatMode === "manhua"){
+        var spkBtn = typing.querySelector(".chat-spk");
+        if (spkBtn) spkBtn.click();
+      }
       var entry = {role:"assistant", content:reply};
       if (panels && panels.length) entry.panels = panels;
       history.push(entry);
