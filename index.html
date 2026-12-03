@@ -899,6 +899,20 @@ button.side-link{background:transparent;border:0;width:100%;text-align:left;font
   .online-ind{display:none}
   .cat-card{padding:12px 12px 10px}
   .cat-logo{width:32px;height:32px}
+  /* Kartu paket REGULER: 2 kolom kecil di HP saja (desktop tidak disentuh) */
+  .price-grid.reg-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .price-grid.reg-grid .price-card{padding:14px;gap:4px;min-width:0}
+  .price-grid.reg-grid .p-badge{left:12px;font-size:10px;padding:3px 8px}
+  .price-grid.reg-grid .p-name{font-size:14px}
+  .price-grid.reg-grid .p-price{font-size:22px}
+  .price-grid.reg-grid .p-desc{font-size:12px}
+  .price-grid.reg-grid .p-meta{font-size:11px}
+  .price-grid.reg-grid .p-models{font-size:11px;line-height:1.4}
+  .price-grid.reg-grid .buy-btn{padding:10px;font-size:13px;margin-top:8px}
+}
+@media(max-width:360px){
+  .price-grid.reg-grid .p-price{font-size:20px}
+  .price-grid.reg-grid .p-name{font-size:13px}
 }
 @media(min-width:1100px){.wrap{max-width:1180px}}
 
@@ -1360,7 +1374,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
       <p data-i18n="paketSub">Bayar sekali, token langsung masuk ke kunci Pro kamu. Token tidak hangus dan tidak ada masa aktif — pakai kapan saja sampai habis.</p>
     </div>
 
-    <div class="price-grid">
+    <div class="price-grid reg-grid">
       <div class="price-card recommended">
         <span class="p-badge" data-i18n="bestSeller">Paling laris</span>
         <div class="p-name" data-i18n="pName10">10 Juta Token</div>
@@ -1437,7 +1451,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
       <h2 style="font-size:22px" data-i18n="specialTitle">Termurah, buat coba dulu</h2>
       <p data-i18n="specialSub">Paket spesial berlaku 30 hari dan hanya untuk model Hemat. Paket reguler di atas tanpa masa aktif dan bisa untuk semua model.</p>
     </div>
-    <div class="price-grid">
+    <div class="price-grid reg-grid">
       <div class="price-card recommended">
         <span class="p-badge" data-i18n="cheapest">Termurah</span>
         <div class="p-name" data-i18n="pNameHemat">Spesial Hemat — 10 Juta Token</div>
