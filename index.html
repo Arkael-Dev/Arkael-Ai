@@ -379,6 +379,8 @@
   }
   .manhua-sug button:hover,.trend-sug button:hover{border-color:var(--violet)}
   .msg-body .md-img{max-width:100%;height:auto;border-radius:12px;display:block;margin:2px 0}
+  .manhua-panels .md-img{max-height:280px;width:auto;max-width:100%;object-fit:contain;margin:6px auto;cursor:zoom-in}
+  .manhua-panels .md-img.full{max-height:none;cursor:zoom-out}
   .trade-live{display:none;padding:10px 18px 0;font-size:12px;color:var(--muted)}
   .chat-card.trading .trade-live{display:block}
   .trade-live b{color:var(--green-soft)}
@@ -2696,6 +2698,7 @@ log.addEventListener("click", function(e){
       if (u.indexOf("data:image/") !== 0 && u.indexOf("https://") !== 0 && u.indexOf("http://") !== 0) return;
       var im = document.createElement("img");
       im.src = u; im.alt = ""; im.className = "md-img"; im.loading = "lazy";
+      im.addEventListener("click", function(){ im.classList.toggle("full"); });
       wrap.appendChild(im);
     });
     if (wrap.childNodes.length) body.appendChild(wrap);
@@ -2775,7 +2778,105 @@ log.addEventListener("click", function(e){
     // Gangguan sesaat (jaringan / server 5xx) dicoba ulang 1x setelah 2 detik
     // sebelum menampilkan pesan error. 401/402/403/429 dan balasan kosong
     // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry.
-    function attempt(n){
+    var streamedAny = false; // true bila sudah ada chunk jawaban yang tampil
+    var streamText = "", streamPanels = null;
+    // Baca respons SSE (text/event-stream): kumpulkan delta, tampilkan bertahap
+    // sebagai teks mentah (ringan, tanpa mdRender per token). Kembalikan
+    // {text, panels}. Bila stream putus SETELAH ada teks tampil, kembalikan
+    // teks parsial itu sebagai jawaban (jangan error/retry — user bisa Ulangi).
+    function readStream(res){
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = "", done = false;
+      // Bila user membatalkan (AbortController), batalkan reader secara
+      // eksplisit supaya read() yang tertunda langsung selesai — jangan
+      // mengandalkan browser membatalkan stream-nya sendiri (untuk stream
+      // tertentu read() bisa menggantung dan bubble jadi tersangkut).
+      var cancelReader = function(){ try { reader.cancel(); } catch(e){} };
+      if (ctl.signal.aborted) cancelReader();
+      else ctl.signal.addEventListener("abort", cancelReader, {once:true});
+      var body = typing.querySelector(".msg-body");
+      typing.classList.remove("is-thinking");
+      function renderPartial(){
+        if (body) body.textContent = streamText;
+        else typing.textContent = streamText;
+        scrollLog();
+      }
+      function pump(){
+        return reader.read().then(function(r){
+          if (r.done) {
+            // Stream berakhir TANPA [DONE]. Kalau user yang membatalkan
+            // (AbortController), lempar AbortError supaya bubble dihapus
+            // (bukan dijadikan jawaban parsial). Kalau putus karena jaringan,
+            // teks parsial tetap dikembalikan sebagai jawaban.
+            if (ctl.signal.aborted){ var ae = new Error("Aborted"); ae.name = "AbortError"; throw ae; }
+            return {text: streamText, panels: streamPanels};
+          }
+          buf += decoder.decode(r.value, {stream:true});
+          var idx;
+          while ((idx = buf.indexOf("\n\n")) >= 0){
+            var raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+            var slines = raw.split("\n");
+            for (var i = 0; i < slines.length; i++){
+              var s = slines[i].trim();
+              if (s.indexOf("data:") !== 0) continue;
+              var data = s.slice(5).trim();
+              if (data === "[DONE]"){ done = true; break; }
+              var j;
+              try { j = JSON.parse(data); } catch(e){ continue; }
+              if (j && j.error){
+                var serr = new Error(j.error.message || "stream error");
+                serr.isStreamError = true;
+                throw serr;
+              }
+              if (j && Array.isArray(j.panels)){
+                streamPanels = j.panels.filter(function(u){ return typeof u === "string" && u.indexOf("data:image/") === 0; }).slice(0, 4);
+                continue;
+              }
+              var delta = j && j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+              if (delta){
+                streamText += delta;
+                streamedAny = true;
+                renderPartial();
+              }
+            }
+            if (done) break;
+          }
+          if (done) return {text: streamText, panels: streamPanels};
+          return pump();
+        }).catch(function(err){
+          // Dibatalkan user (signal abort ATAU error bernama AbortError) —
+          // jangan jadikan teks parsial sebagai jawaban; lempar AbortError
+          // murni supaya handler luar menghapus bubble. (Saat stream custom
+          // dibatalkan, read() bisa reject dengan nama error lain.)
+          if (ctl.signal.aborted || (err && err.name === "AbortError")){
+            var ae = new Error("Aborted"); ae.name = "AbortError"; throw ae;
+          }
+          if (streamedAny) return {text: streamText, panels: streamPanels, partial: true};
+          throw err;
+        });
+      }
+      return pump();
+    }
+    // Gangguan sesaat (jaringan / server 5xx) dicoba ulang 1x setelah 2 detik
+    // sebelum menampilkan pesan error. 401/402/403/429 dan balasan kosong
+    // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry. Bila sudah ada
+    // chunk yang tampil, TIDAK di-retry (jawaban parsial dijadikan jawaban).
+    function finalizeReply(reply, panels){
+      typing.classList.remove("is-thinking");
+      var body = typing.querySelector(".msg-body");
+      if (body) body.innerHTML = mdRender(reply); else typing.innerHTML = mdRender(reply);
+      if (panels && panels.length) appendPanels(typing, panels);
+      addToolbar(typing, reply);
+      addListenBtn(typing, reply);
+      var entry = {role:"assistant", content:reply};
+      if (panels && panels.length) entry.panels = panels;
+      history.push(entry);
+      saveHist();
+      updateCopyBtn();
+      scrollLog();
+    }
+    function attempt(n, useStream){
       return fetch(API_URL, {
         method: "POST",
         credentials: "include",
@@ -2784,7 +2885,7 @@ log.addEventListener("click", function(e){
           "Authorization": "Bearer " + currentKey(),
           "X-Arkael-DID": getDid()
         },
-        body: JSON.stringify({ model: MODEL, messages: history, trade: tradeMode, mode: chatMode }),
+        body: JSON.stringify({ model: MODEL, messages: history, trade: tradeMode, mode: chatMode, stream: useStream }),
         signal: ctl.signal
       })
       .then(function(res){
@@ -2797,37 +2898,51 @@ log.addEventListener("click", function(e){
             throw err;
           });
         }
-        return res.json();
+        var ct = String(res.headers.get("content-type") || "").toLowerCase();
+        if (ct.indexOf("text/event-stream") === -1) {
+          // Server balas JSON biasa (bukan SSE) — fallback cara lama.
+          return res.json().then(function(data){ return {json: data}; });
+        }
+        return readStream(res).then(function(out){ return {stream: out}; });
       })
-      .then(function(data){
-        var reply = data && data.choices && data.choices[0] &&
-                    data.choices[0].message && data.choices[0].message.content;
-        if (!reply) throw new Error("empty");
-        var panels = (data && Array.isArray(data.panels)) ? data.panels.filter(function(u){ return typeof u === "string" && u.indexOf("data:image/") === 0; }).slice(0, 4) : null;
-        typing.classList.remove("is-thinking");
-        var body = typing.querySelector(".msg-body");
-        if (body) body.innerHTML = mdRender(reply); else typing.innerHTML = mdRender(reply);
-        if (panels && panels.length) appendPanels(typing, panels);
-        addToolbar(typing, reply);
-        addListenBtn(typing, reply);
-        var entry = {role:"assistant", content:reply};
-        if (panels && panels.length) entry.panels = panels;
-        history.push(entry);
-        saveHist();
-        updateCopyBtn();
-        scrollLog();
+      .then(function(result){
+        var reply, panels = null;
+        if (result.json) {
+          var data = result.json;
+          reply = data && data.choices && data.choices[0] &&
+                  data.choices[0].message && data.choices[0].message.content;
+          if (!reply) throw new Error("empty");
+          panels = (data && Array.isArray(data.panels)) ? data.panels.filter(function(u){ return typeof u === "string" && u.indexOf("data:image/") === 0; }).slice(0, 4) : null;
+        } else {
+          reply = result.stream.text;
+          panels = result.stream.panels;
+          if (!reply) throw new Error("empty");
+        }
+        finalizeReply(reply, panels);
       })
       .catch(function(err){
-        if (err && err.name === "AbortError") throw err; // dibatalkan user — jangan retry
+        // Dibatalkan user (signal abort ATAU error bernama AbortError) —
+        // jangan retry, jangan jadikan parsial jawaban; lempar AbortError
+        // murni supaya handler luar menghapus bubble.
+        if (ctl.signal.aborted || (err && err.name === "AbortError")){
+          var ae2 = new Error("Aborted"); ae2.name = "AbortError"; throw ae2;
+        }
+        // Server menolak stream:true (400, mis. server lama) — kirim ulang
+        // sekali tanpa streaming supaya chat tetap jalan.
+        if (err && err.status === 400 && useStream){ return attempt(n, false); }
+        // Sudah ada chunk tampil: jadikan teks parsial sebagai jawaban akhir
+        // (jangan retry, jangan tampilkan error yang menghapusnya).
+        if (streamedAny && streamText){ finalizeReply(streamText, streamPanels); return; }
         var retryable = err && err.message !== "empty" && (!err.status || err.status >= 500);
         if (retryable && n === 0){
-          return new Promise(function(res){ setTimeout(res, 2000); }).then(function(){ return attempt(1); });
+          return new Promise(function(res){ setTimeout(res, 2000); }).then(function(){ return attempt(1, useStream); });
         }
         throw err;
       });
     }
-    attempt(0).catch(function(err){
-      if (err && err.name === "AbortError"){
+
+    attempt(0, true).catch(function(err){
+      if (ctl.signal.aborted || (err && err.name === "AbortError")){
         // Dibatalkan user: hapus bubble thinking, tanpa pesan error.
         // Pesan user tetap di riwayat; hanya jawaban AI yang dibatalkan.
         if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
