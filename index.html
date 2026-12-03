@@ -2020,10 +2020,10 @@ System.out.println(res.body());</div>
   function loadHist(){ var a = histStore[curCtx]; return Array.isArray(a) ? a.slice() : []; }
   function stripHistImages(arr){ return arr.map(function(m){ if (!m) return m; if (m.panels) m = {role: m.role, content: m.content}; if (typeof m.content === "string"){ if (m.content.indexOf("data:image/") >= 0) return {role: m.role, content: m.content.replace(/!\[([^\]]*)\]\(data:image\/[a-z]+;base64,[^)\s]+\)/g, "[gambar: $1]")}; return m; } if (!Array.isArray(m.content)) return m; var hasImg = false; var c = m.content.map(function(p){ if (p && p.type === "image_url"){ hasImg = true; return { type: "image_url", image_url: { url: "" } }; } return p; }); if (!hasImg) return m; return { role: m.role, content: c }; }); }
   function saveHist(){ if (!curCtx) return; var arr = history.slice(-100); try { if (JSON.stringify(arr).length > 3500000) arr = stripHistImages(arr); } catch(e){} histStore[curCtx] = arr; lsWrite(LS_HIST, histStore); }
-  // Riwayat tersimpan dipisah PER TOKEN (keyId), bukan per mode — satu token
-  // melihat semua simpanannya dari semua agen; ganti token menampilkan
-  // daftar milik token itu saja. Gratis = "gratis", Pro = id hash kuncinya.
-  function savedKey(kid){ return kid || keyId(); }
+  // Riwayat tersimpan dipisah PER AGEN + PER TOKEN (mode:keyId) — tiap agen
+  // punya daftar simpanan privat sendiri; ganti token menampilkan daftar
+  // milik token itu saja. Gratis = "gratis", Pro = id hash kuncinya.
+  function savedKey(kid){ return chatMode + ":" + (kid || keyId()); }
   function loadSaved(kid){ var a = savedStore[savedKey(kid)]; return Array.isArray(a) ? a : []; }
   function saveSavedList(list, kid){ savedStore[savedKey(kid)] = list.slice(0, 20); lsWrite(LS_SAVED, savedStore); }
   function renderSaved(){
@@ -2258,32 +2258,39 @@ System.out.println(res.body());</div>
     renderLog();
     refreshMode();
   });
-  // Migrasi simpanan lama: kunci lama "mode:keyId" dipisah jadi kunci baru
-  // keyId saja + mode disimpan di tiap item (supaya dibuka di agen yang
-  // benar). Simpanan tanpa kunci yang bisa dibaca dianggap milik token yang
-  // sedang aktif. Tidak ada simpanan yang dihapus.
+  // Migrasi simpanan lama: kunci lama keyId saja (campuran semua agen)
+  // dipecah per agen jadi kunci baru "mode:keyId" sesuai mode tiap item
+  // (item tanpa mode / mode tidak dikenal dianggap "chat"). Kunci lama
+  // dihapus setelah dipindah. Idempotent: kunci baru ("mode:keyId")
+  // dibiarkan apa adanya, jadi jalan dua kali tidak menduplikat.
+  // Tidak ada simpanan yang dihapus.
   (function migrateSaved(){
     if (!savedStore || typeof savedStore !== "object") return;
     var cur = keyId();
+    var MODES = ["chat","trading","coding","makalah","agama","manhua","trending"];
+    function modeOf(it){ return (it && MODES.indexOf(it.mode) >= 0) ? it.mode : "chat"; }
+    function pushItem(k, it){
+      var tgt = savedStore[k];
+      if (!Array.isArray(tgt)) tgt = [];
+      if (it && it.id){ for (var i = 0; i < tgt.length; i++) if (tgt[i] && tgt[i].id === it.id) return; }
+      tgt.push(it);
+      savedStore[k] = tgt.slice(0, 20);
+    }
     if (Array.isArray(savedStore)){
       var arr0 = savedStore;
       savedStore = {};
-      if (arr0.length) savedStore[cur] = arr0.slice(0, 20);
+      arr0.forEach(function(it){ pushItem(modeOf(it) + ":" + cur, it); });
       lsWrite(LS_SAVED, savedStore);
       return;
     }
     var changed = false;
     Object.keys(savedStore).forEach(function(k){
-      var i = k.indexOf(":");
-      if (i < 0) return; // sudah format baru (keyId saja)
-      var mode = k.slice(0, i), kid = k.slice(i + 1) || cur;
+      if (k.indexOf(":") >= 0) return; // sudah format baru (mode:keyId)
       var arr = savedStore[k];
       delete savedStore[k];
       changed = true;
       if (!Array.isArray(arr) || !arr.length) return;
-      arr.forEach(function(it){ if (it && !it.mode) it.mode = mode; });
-      var tgt = savedStore[kid];
-      savedStore[kid] = (Array.isArray(tgt) ? tgt : []).concat(arr).slice(0, 20);
+      arr.forEach(function(it){ pushItem(modeOf(it) + ":" + k, it); });
     });
     if (changed) lsWrite(LS_SAVED, savedStore);
   })();
