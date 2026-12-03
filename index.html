@@ -2091,11 +2091,13 @@ System.out.println(res.body());</div>
     // Server /api/tts menolak teks >2000 karakter (HTTP 400); jawaban panjang
     // (kisah, Makalah, dll) dibacakan sampai habis: potong per kalimat
     // (maks 2000 karakter tiap potongan) lalu putar berurutan sampai selesai.
+    // Label "Panel 1/2/..." dari narasi Manhua juga dihapus supaya suara
+    // tidak mengulang-ulang panel (narasi harus cerita mengalir).
     // Bersihkan teks supaya suara terdengar natural: hapus tanda petik
     // (lurus " ' maupun keriting “ ” ‘ ’) dan simbol yang dibacakan
     // sebagai kata oleh TTS ("tanda petik", "garis vertikal", dsb.),
     // supaya dialog cerita dibaca seperti percakapan biasa.
-    var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/[*_`#>\[\]()"'\u201C\u201D\u2018\u2019|~^=+<>{}\\&]/g, "").replace(/\s+/g, " ").trim();
+    var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/\bpanel\s*\d+\s*[:.\-\u2013\u2014]?\s*/gi, "").replace(/[*_`#>\[\]()"'\u201C\u201D\u2018\u2019|~^=+<>{}\\&]/g, "").replace(/\s+/g, " ").trim();
     var chunks = splitTts(clean, 2000);
     if (!chunks.length){ btn.disabled = false; btn.classList.remove("playing"); var l0 = btn.querySelector("span"); if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } return; }
     var gen = ++spkGen;
