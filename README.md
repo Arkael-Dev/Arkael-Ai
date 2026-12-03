@@ -1,33 +1,74 @@
+<div align="center">
+
 # Arkael AI
 
-Web AI kedua dari Arkael — chat AI dan API AI OpenAI-compatible, dengan harga
-berbasis token mulai Rp3.000 dan pembayaran QRIS.
+### Chat AI & API AI — 19 model, gratis 100rb token, tanpa daftar.
 
-- **Domain:** https://arkaelai.us.ci
-- **Repo:** Arkael-Dev/Arkael-Ai (branch `main`)
-- **Status:** halaman awal, belum dipublikasikan (menunggu review desain)
+**Chat AI dan API AI OpenAI-compatible untuk Indonesia** — satu kunci untuk chat di web dan aplikasi kamu. Gratis 100rb token, paket token mulai Rp3.000, bayar QRIS. Token tidak hangus, tanpa langganan.
+
+<br>
+
+<p>
+  <a href="https://arkaelai.us.ci/"><img src="https://img.shields.io/website?url=https%3A%2F%2Farkaelai.us.ci%2F&label=arkaelai.us.ci&style=flat-square" alt="Website" height="20"></a>&nbsp;
+  <a href="https://github.com/Arkael-Dev/Arkael-Ai/stargazers"><img src="https://img.shields.io/github/stars/Arkael-Dev/Arkael-Ai?style=flat-square" alt="GitHub Stars" height="20"></a>&nbsp;
+  <img src="https://img.shields.io/badge/Model-19-blue?style=flat-square" alt="19 Model" height="20">&nbsp;
+  <img src="https://img.shields.io/badge/Gratis-100rb%20token-green?style=flat-square" alt="Gratis 100rb token" height="20">
+</p>
+
+<br>
+
+<p>
+  <a href="https://arkaelai.us.ci/"><strong>Website</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://arkaelai.us.ci/#paket"><strong>Paket</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://t.me/arkaelcliper_bot"><strong>Bot Telegram</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="https://arkaelcliper.us.ci/"><strong>Arkael Clipper</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#api"><strong>API</strong></a>
+</p>
+
+</div>
+
+---
 
 ## Apa itu Arkael AI
 
-Arkael AI adalah web kedua setelah [Arkael Clipper](https://arkaelcliper.us.ci).
-Bedanya, web ini fokus ke AI saja: pengunjung bisa chat langsung dengan model
-`arkael-ai` di halaman, atau memakai API-nya di aplikasi sendiri.
+Arkael AI adalah layanan chat AI dan API AI berbahasa Indonesia. Buka [arkaelai.us.ci](https://arkaelai.us.ci/), ketik pertanyaan, AI langsung menjawab. Buat developer, API-nya OpenAI-compatible — cukup ganti base URL dan model, SDK atau tool apa pun yang mendukung OpenAI API bisa langsung dipakai.
 
-- **Chat di web:** gratis **100rb token** dengan kunci publik `ARKAEL-GRATIS`
-  (tanpa daftar).
-- **Harga berbasis token:** tidak ada paket tanpa batas — token upstream berbayar,
-  jadi semua harga dihitung per token. Token tidak hangus dan tanpa langganan.
-- **Kunci Pro:** format `arkael-<32 hex>`, didapat setelah bayar. Saldo token
-  masuk ke kunci; tiap panggilan memotong token sesuai pemakaian × multiplier
-  model yang dipakai.
-- **Cara beli:** chat bot Telegram [@arkaelcliper_bot](https://t.me/arkaelcliper_bot)
-  atau lewat website Arkael Clipper, bayar QRIS (GoPay/ShopeePay). Kunci Pro
-  dikirim lewat DM Telegram dan tampil di web.
+- **Gratis 100rb token** dengan kunci publik `ARKAEL-GRATIS` — tanpa daftar, tanpa kartu kredit.
+- **19 model** — GPT, Claude, Gemini, dan lainnya, dalam satu API.
+- **Harga berbasis token** — bayar sekali, token tidak hangus, tanpa langganan.
+- **5 mode (agen)** — Chat Biasa, Trading, Coding, Makalah, dan Bahas Agama.
+- **Kunci Pro** — format `arkael-...`, didapat setelah bayar, dikirim lewat DM Telegram dan tampil di web.
 
-## Paket token (sekali bayar, token tidak hangus)
+## 5 Mode (Agen)
+
+| Mode | Cocok untuk |
+| --- | --- |
+| Chat Biasa | Tanya apa saja, sehari-hari |
+| Agen Trading | Analisis dan riset pasar (crypto, forex, saham, emas) dengan data live — bukan saran keuangan |
+| Agen Coding | Tulis, jelaskan, debug, dan perbaiki kode |
+| Agen Makalah | Makalah dan tugas kuliah, struktur akademik |
+| Bahas Agama | Diskusi agama dan kisah nabi, sahabat, dan orang saleh — semua agama |
+
+## Katalog Model
+
+Kuota berkurang sebesar token asli × multiplier model. Model default `arkael-ai` adalah router otomatis yang memilih model hemat terbaik. Daftar lengkap (19 entri) selalu tersedia di `GET /v1/models`.
+
+**Hemat (1x–2x):** GLM 5.3 Flash (1x), DeepSeek V4.1 Flash (1x), MiniMax M3.1 Flash (1x), MiniMax M2.5 (2x), MiniMax M2.7 (2x), GPT 5.4 Mini (2x), GLM 5.4 (2x).
+
+**Seimbang (3x–13x):** Claude Haiku 5.5 (3x), GPT 5.6 Terra (3x), Gemini 4 Hydrogen (4x), DeepSeek V4 Pro (9x), GLM 5.3 (9x), Mistral Medium 3.5 (10x), GPT-6 Luna (13x), GPT 6.2 Sol (13x).
+
+**Frontier:** Grok 4.7 (27x), Claude Sonnet 5.5 (15x — hanya untuk Paket Spesial Sonnet).
+
+## Paket Token
+
+Sekali bayar, token tidak hangus, tanpa langganan.
 
 | Paket | Harga |
-|---|---|
+| --- | --- |
 | 10 Juta Token | Rp5.000 |
 | 20 Juta Token | Rp10.000 |
 | 50 Juta Token | Rp18.000 |
@@ -37,90 +78,64 @@ Bedanya, web ini fokus ke AI saja: pengunjung bisa chat langsung dengan model
 | 1 Miliar Token | Rp200.000 |
 | 2 Miliar Token | Rp400.000 |
 
-Kuota berkurang sebesar token × multiplier model.
-
-## Paket Spesial (termurah, cara KamiHub)
+### Paket Spesial
 
 | Paket | Harga | Ketentuan |
-|---|---|---|
+| --- | --- | --- |
 | Spesial Hemat — 10 Juta Token | Rp3.000 | Berlaku 30 hari, khusus 3 model Hemat (GLM 5.3 Flash, DeepSeek V4.1 Flash, MiniMax M2.5) |
+| Spesial Sonnet — 10 Juta Token | Rp30.000 | Berlaku 30 hari, khusus Claude Sonnet 5.5 |
 
-## Katalog model (contoh)
+## Cara Beli
 
-Multiplier menunjukkan berapa kali lipat token yang dipotong per token asli.
-Multiplier dihitung dari harga input per 1 juta token relatif ke model
-termurah (GLM 5.3 Flash = 1x).
+1. Buka [arkaelai.us.ci](https://arkaelai.us.ci/) atau chat bot Telegram [@arkaelcliper_bot](https://t.me/arkaelcliper_bot).
+2. Pilih paket token, bayar lewat QRIS (GoPay / ShopeePay / semua e-wallet).
+3. Kunci Pro (`arkael-...`) dikirim lewat DM Telegram dan tampil di web.
+4. Tempel kunci Pro di kolom API key di web — kuota mengikuti paket kamu.
 
-**Hemat (1x–2x):** GLM 5.3 Flash (1x), DeepSeek V4.1 Flash (1x),
-MiniMax M2.5 (2x).
+Pembeli yang belum memasukkan kunci Pro di web tetap memakai jatah gratis (100rb token). Pastikan kunci Pro sudah ditempel supaya token paket yang terpakai.
 
-**Seimbang (9x–10x):** DeepSeek V4 Pro (9x), GLM 5.3 (9x),
-Mistral Medium 3.5 (10x).
+## API
 
-**Frontier (27x):** Grok 4.7 (27x).
-
-**Premium (harga terpisah):** Claude Sonnet 5.5 (Anthropic, via Antigravity)
-— dijual terpisah dari paket token standar, chat bot untuk harga paket Sonnet.
-
-Model-model ini memakai kredit provider (AtmoRouter) — aktif setelah kredit
-diisi.
-
-## Arsitektur
-
-Satu router, dua web. Web ini hanya **frontend statis** — tidak ada server
-sendiri dan tidak ada backend baru.
+OpenAI-compatible. Base URL:
 
 ```
-Pengunjung ──► arkaelai.us.ci (halaman statis, Cloudflare Pages)
-                    │
-                    │  POST /v1/chat/completions
-                    ▼
-             arkaelcliper.us.ci/v1  (ArkaelRouter, sudah ada di VPS)
-                    │
-                    ▼
-             Gemini → OpenRouter (gratis) → Pollinations → OpenAI
+https://arkaelai.us.ci/v1
 ```
 
-- Frontend: `index.html` — satu file mandiri (CSS + JS inline, tanpa build step).
-  Chat memanggil `POST https://arkaelcliper.us.ci/v1/chat/completions` dengan
-  model `arkael-ai` dan header `Authorization: Bearer <key>`.
-- Logo robot: `logo.png` (512px, dipakai di header/footer/avatar chat/favicon).
-- Router: sudah berjalan di server Arkael Clipper (`/v1`, model `arkael-ai`).
-  Daftar model: `GET /v1/models`.
-- Kunci API pengguna disimpan di `localStorage` browser (`arkaelai.key`) —
-  tidak pernah dikirim ke mana pun selain router Arkael.
+### Chat
 
-## Struktur repo
+```bash
+curl https://arkaelai.us.ci/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ARKAEL-GRATIS" \
+  -d '{
+    "model": "arkael-ai",
+    "messages": [{"role": "user", "content": "Halo, apa kabar?"}]
+  }'
+```
+
+### Daftar Model
+
+```bash
+curl https://arkaelai.us.ci/v1/models
+```
+
+Ganti `ARKAEL-GRATIS` dengan kunci Pro kamu (`arkael-...`) untuk memakai kuota paket. Tanpa kunci, jatah gratis 100rb token berlaku per IP.
+
+## Struktur Repo
 
 ```
 Arkael-Ai/
-├── index.html   # Halaman web (chat, katalog model, paket token, cara beli, FAQ)
-├── logo.png     # Logo robot Arkael AI
-└── README.md    # File ini
+├── index.html      # Halaman web Arkael AI (chat, paket, FAQ, API docs)
+├── robots.txt
+├── sitemap.xml
+└── .github/
+    └── workflows/
+        └── deploy.yml  # Deploy otomatis ke VPS
 ```
 
-## Cara deploy (Cloudflare Pages)
+Repo ini berisi source code halaman web Arkael AI. Layanan berjalan di VPS dan di-deploy otomatis setiap push ke branch `main`.
 
-1. Di dashboard Cloudflare, buka **Workers & Pages** → **Create** → **Pages** →
-   **Connect to Git**.
-2. Pilih repo **Arkael-Dev/Arkael-Ai**, branch `main`.
-3. Framework preset: **None**. Build command: *(kosongkan)*. Output directory: `/`
-   (atau `.` — file `index.html` ada di root repo).
-4. Deploy. Setelah itu, di pengaturan Pages → **Custom domains** → tambah
-   `arkaelai.us.ci`.
-5. Domain `arkaelai.us.ci` sudah aktif di Cloudflare (Free plan, nameserver
-   sudah diarahkan), jadi custom domain langsung jalan setelah ditambahkan.
+---
 
-Tidak perlu build, tidak perlu variabel environment, tidak perlu server baru.
-
-## Catatan
-
-- Jangan pernah menulis kunci API rahasia di repo ini. Satu-satunya key yang
-  tertulis di halaman adalah `ARKAEL-GRATIS` — itu memang kunci publik.
-- Halaman ini memanggil domain lain (`arkaelcliper.us.ci`) dari browser.
-  Kalau nanti request diblokir CORS, perbaikannya ada di sisi server router,
-  bukan di file ini.
-- Batas gratis 100rb token dan pemotongan token × multiplier ditegakkan di
-  sisi server router, bukan di file ini. Kunci gratis di server saat ini masih
-  dibatasi tiga kali per hari per IP — untuk benar-benar jadi 100rb token
-  perlu perubahan server (pelacakan pemakaian).
+© 2026 Arkael-Dev
