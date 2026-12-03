@@ -1930,6 +1930,9 @@ System.out.println(res.body());</div>
     stopVoice();
     saveHist();
     chatMode = m;
+    // Simpan mode terakhir supaya refresh layar tidak balik ke Chat Biasa —
+    // tetap fokus di mode yang sedang dipakai (mis. Manhua) sampai user pindah manual.
+    try{ localStorage.setItem("arkael-ai-mode", m); }catch(e){}
     nextEpisode = null; // rantai lanjut episode hanya berlaku di sesi/mode ini
     try{ window.chatMode = m; }catch(e){} // sinkron untuk snippet diagjs
     tradeMode = (m === "trading");
@@ -2008,6 +2011,16 @@ System.out.println(res.body());</div>
   curCtx = histCtx();
   history = loadHist();
   renderLog();
+  // Pulihkan mode terakhir (mis. Manhua) supaya refresh layar tidak balik
+  // ke Chat Biasa — tetap fokus di mode yang sedang dipakai sampai user
+  // pindah manual. Dipanggil setelah riwayat dimuat supaya saveHist() di
+  // setMode tidak menimpa riwayat Chat Biasa dengan array kosong.
+  try{
+    var savedMode = localStorage.getItem("arkael-ai-mode");
+    if (savedMode && ["chat","trading","coding","makalah","agama","gambar","manhua","trending"].indexOf(savedMode) >= 0 && savedMode !== chatMode){
+      setMode(savedMode);
+    }
+  }catch(e){}
 
   // --- Suara AI: Dengarkan jawaban (Edge Neural — Ardi cowok / Gadis cewek) ---
   // POST /api/tts di origin yang sama (vhost arkaelai.us.ci meneruskan ke handler Clipper).
