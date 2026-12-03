@@ -1791,7 +1791,7 @@ System.out.println(res.body());</div>
     }
     renderSaved();
     updateJumpBtn();
-    var cb = document.getElementById("copyChatBtn"); if (cb) cb.disabled = !history.length;
+    updateCopyBtn();
   }
   histStore = lsRead(LS_HIST); savedStore = lsRead(LS_SAVED);
   var busy = false;
@@ -2498,6 +2498,7 @@ log.addEventListener("click", function(e){
     addMsg("user", content);
     history.push({role:"user", content:content});
     saveHist();
+    updateCopyBtn();
     attachments = [];
     renderAttPreview(); showAttErr(null);
     scrollLog(true);
@@ -2515,6 +2516,7 @@ log.addEventListener("click", function(e){
     var nodes = log.querySelectorAll(".msg.ai");
     if (nodes.length) nodes[nodes.length - 1].remove();
     saveHist();
+    updateCopyBtn();
     stopVoice();
     showChatLog();
     var typing = addMsg("ai", "");
@@ -2561,6 +2563,7 @@ log.addEventListener("click", function(e){
         addListenBtn(typing, reply);
         history.push({role:"assistant", content:reply});
         saveHist();
+        updateCopyBtn();
         scrollLog();
       })
       .catch(function(err){
@@ -2572,7 +2575,7 @@ log.addEventListener("click", function(e){
       });
     }
     attempt(0).catch(function(err){
-      if (popUserOnError){ history.pop(); saveHist(); }
+      if (popUserOnError){ history.pop(); saveHist(); updateCopyBtn(); }
       var msg;
       if (err && err.status === 429){
         msg = t("err429");
@@ -2636,6 +2639,7 @@ log.addEventListener("click", function(e){
     }
   }
   // --- Salin Percakapan: salin seluruh obrolan agen ini (teks mentah + kode) ---
+  function updateCopyBtn(){ var cb = document.getElementById("copyChatBtn"); if (cb) cb.disabled = !history.length; }
   function copyChatText(){
     var meta = MODE_META[chatMode];
     var pill = meta ? (LANG === "en" ? meta.pillEn : meta.pill) : "";
