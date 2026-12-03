@@ -490,6 +490,20 @@
   body.chat-fs .chat-top .voice-lbl{font-size:11px}
   body.chat-fs .mode-row{padding:6px 10px 0;gap:5px}
   body.chat-fs .mode-chip{padding:5px 10px;font-size:12px}
+  /* Layar penuh HP: bar atas dipadatkan — chip mode disembunyikan (pindah agen
+     lewat tombol Kembali), tombol sidebar + tombol fullscreen + badge mode
+     disembunyikan (ganda/tidak berlaku di layar penuh), tombol Kembali jadi
+     ikon saja, kontrol suara/kecepatan/font jadi satu baris geser di bawah
+     judul. Judul agen tetap terlihat. Tampilan normal + desktop tidak berubah. */
+  body.chat-fs .mode-row{display:none}
+  body.chat-fs #sideToggle{display:none}
+  body.chat-fs #fsBtn{display:none}
+  body.chat-fs .mode-badge{display:none}
+  body.chat-fs .trade-pill{display:none}
+  body.chat-fs .fs-exit-btn span{display:none}
+  body.chat-fs .fs-exit-btn{padding:6px 8px}
+  body.chat-fs .chat-top-actions{flex-basis:100%}
+  body.chat-fs .chat-top .voice-lbl{display:none}
 }
   .msg .chat-spk{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 10px 4px 7px;font-size:12px;line-height:1;border:1px solid var(--border-soft);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit}
   .msg .chat-spk svg{width:14px;height:14px}
