@@ -3281,6 +3281,7 @@ log.addEventListener("click", function(e){
     try { if (callRecog) callRecog.stop(); } catch(e){}
     callRecog = null;
     if (callListenTimer){ clearTimeout(callListenTimer); callListenTimer = null; }
+    callSpeechQ = []; callSpeechBusy = false; callSpeechDone = false; callStreamSpoke = false; callSpokenUpTo = 0;
     stopVoice();
     callSetUI();
   }
@@ -3332,6 +3333,46 @@ log.addEventListener("click", function(e){
       callSetUI();
       callListen();
     });
+  }
+  // --- Bicara sambil stream: kalimat lengkap dibacakan begitu tiba ---
+  // Antrean kalimat (maks 3 kalimat / 400 karakter per panggilan TTS supaya
+  // jeda antar kalimat kecil — speakText sudah prefetch potongan berikut).
+  var callSpeechQ = [], callSpeechBusy = false, callSpeechDone = false, callStreamSpoke = false, callSpokenUpTo = 0;
+  function callStreamFeed(fullText){
+    var re = /[^.!?\n]+[.!?\n]+/g, m;
+    re.lastIndex = callSpokenUpTo;
+    while ((m = re.exec(fullText))){
+      var s = m[0].trim();
+      if (s){ callSpeechQ.push(s); callStreamSpoke = true; }
+      callSpokenUpTo = m.index + m[0].length;
+    }
+    if (callSpeechQ.length){ callSpeaking = true; callSetUI(); callPumpSpeech(); }
+  }
+  function callPumpSpeech(){
+    if (callSpeechBusy) return;
+    var chunk = "", n = 0;
+    while (callSpeechQ.length && n < 3 && chunk.length < 400){
+      chunk += (chunk ? " " : "") + callSpeechQ.shift(); n++;
+    }
+    if (!chunk){
+      if (callSpeechDone){
+        callSpeechDone = false; callSpeaking = false; callSetUI();
+        // Tunda sedikit: finalizeReply masih jalan sebelum .finally
+        // (busy masih true) — callListen menolak bila busy.
+        if (callActive) setTimeout(function(){ if (callActive) callListen(); }, 300);
+      }
+      return;
+    }
+    callSpeechBusy = true;
+    speakText(chunk, null, function(){
+      callSpeechBusy = false;
+      callPumpSpeech();
+    });
+  }
+  function callFlushTail(fullText){
+    var tail = String(fullText || "").slice(callSpokenUpTo).trim();
+    if (tail) callSpeechQ.push(tail);
+    callSpokenUpTo = String(fullText || "").length;
   }
   (function(){
     var cb = document.getElementById("callBtn");
@@ -3476,6 +3517,8 @@ log.addEventListener("click", function(e){
     // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry.
     var streamedAny = !!((resume && resume.partial)); // resume: teks parsial sudah tampil sebelumnya
     var streamText = (resume && resume.partial) || "", streamPanels = null, streamNext; // streamNext: undefined = event nextEpisode belum diterima
+    // Mode telepon: reset antrean bicara untuk request ini (jawaban baru).
+    callSpokenUpTo = 0; callSpeechQ = []; callSpeechBusy = false; callStreamSpoke = false; callSpeechDone = false;
     // Simpan "pending" (room + model + teks parsial) supaya jawaban bisa
     // dilanjutkan otomatis bila user keluar browser di tengah stream.
     pendingState = {ctx: fetchCtx, mode: fetchMode, model: reqModel, partial: streamText, ts: Date.now()};
@@ -3564,6 +3607,9 @@ log.addEventListener("click", function(e){
                 streamText += delta;
                 streamedAny = true;
                 renderPartial();
+                // Mode telepon: bacakan kalimat yang sudah lengkap selagi
+                // stream masih jalan — user tidak menunggu jawaban selesai.
+                if (callActive && curCtx === fetchCtx) callStreamFeed(streamText);
               }
             }
             if (done) break;
@@ -3604,8 +3650,18 @@ log.addEventListener("click", function(e){
       }
       addToolbar(typing, reply, fetchQuestion);
       addListenBtn(typing, reply);
-      // Mode telepon: bacakan jawaban lalu kembali mendengarkan.
-      if (callActive && sameRoom) callSpeak(reply);
+      // Mode telepon: kalimat sudah dibacakan saat stream — bacakan sisa
+      // ekornya lalu kembali mendengarkan. Kalau tidak ada stream (resume /
+      // non-stream), bacakan jawaban utuh seperti biasa.
+      if (callActive && sameRoom){
+        if (callStreamSpoke){
+          callFlushTail(reply);
+          callSpeechDone = true;
+          callPumpSpeech();
+        } else {
+          callSpeak(reply);
+        }
+      }
       // Manhua: suara narasi otomatis diputar begitu jawaban selesai
       // (khusus mode manhua saja — mode lain tetap harus tekan Dengarkan).
       // Berlaku juga saat lanjut episode (tombol Lanjut / ketik "iya"),
@@ -3649,7 +3705,7 @@ log.addEventListener("click", function(e){
           "Authorization": "Bearer " + currentKey(),
           "X-Arkael-DID": getDid()
         },
-        body: JSON.stringify({ model: reqModel, messages: buildSendMessages(), trade: tradeMode, mode: chatMode, stream: useStream }),
+        body: JSON.stringify({ model: reqModel, messages: buildSendMessages(), trade: tradeMode, mode: chatMode, stream: useStream, voiceCall: callActive }),
         signal: ctl.signal
       })
       .then(function(res){
