@@ -186,7 +186,71 @@
     -webkit-font-smoothing:antialiased;
     overflow-x:hidden;
   }
-  body::before{display:none}
+  /* ---------- Background hidup per tema (CSS-only: transform/opacity) ---------- */
+  body::before,body::after{
+    content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-repeat:no-repeat;will-change:transform,opacity;
+  }
+  /* Neon — orb ungu-violet melayang pelan */
+  html[data-theme="neon"] body::before{
+    background-image:
+      radial-gradient(480px 480px at 10% 6%, rgba(168,85,247,.22), transparent 70%),
+      radial-gradient(560px 560px at 92% 18%, rgba(217,70,239,.17), transparent 70%),
+      radial-gradient(520px 520px at 50% 92%, rgba(124,58,237,.20), transparent 70%);
+    animation:themeDriftA 28s ease-in-out infinite alternate;
+  }
+  html[data-theme="neon"] body::after{
+    background-image:
+      radial-gradient(640px 640px at 78% 78%, rgba(168,85,247,.12), transparent 70%),
+      radial-gradient(380px 380px at 22% 42%, rgba(217,70,239,.10), transparent 70%);
+    animation:themeDriftB 36s ease-in-out infinite alternate;
+  }
+  /* Terang — cahaya lembut bergerak halus */
+  html[data-theme="terang"] body::before{
+    background-image:
+      radial-gradient(520px 520px at 8% 4%, rgba(79,70,229,.13), transparent 70%),
+      radial-gradient(560px 560px at 94% 12%, rgba(99,102,241,.11), transparent 70%),
+      radial-gradient(600px 600px at 50% 96%, rgba(79,70,229,.08), transparent 70%);
+    animation:themeDriftA 32s ease-in-out infinite alternate;
+  }
+  html[data-theme="terang"] body::after{
+    background-image:
+      radial-gradient(700px 700px at 82% 82%, rgba(99,102,241,.08), transparent 70%),
+      radial-gradient(420px 420px at 18% 48%, rgba(79,70,229,.07), transparent 70%);
+    animation:themeDriftB 40s ease-in-out infinite alternate;
+  }
+  /* Kreator — grid halus + glow lime berdenyut pelan */
+  html[data-theme="kreator"] body::before{
+    background-image:
+      repeating-linear-gradient(0deg, rgba(200,243,29,.045) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgba(200,243,29,.045) 0 1px, transparent 1px 44px),
+      radial-gradient(480px 480px at 12% 6%, rgba(200,243,29,.13), transparent 70%);
+    animation:themeDriftA 30s ease-in-out infinite alternate;
+  }
+  html[data-theme="kreator"] body::after{
+    background-image:
+      radial-gradient(560px 560px at 88% 88%, rgba(200,243,29,.12), transparent 70%),
+      radial-gradient(340px 340px at 24% 55%, rgba(200,243,29,.08), transparent 70%);
+    animation:themeDriftB 38s ease-in-out infinite alternate, themePulse 9s ease-in-out infinite alternate;
+  }
+  /* Emas — debu emas + shimmer hangat bergerak pelan */
+  html[data-theme="emas"] body::before{
+    background-image:
+      linear-gradient(115deg, transparent 42%, rgba(227,200,120,.07) 50%, transparent 58%),
+      radial-gradient(500px 500px at 10% 8%, rgba(201,162,75,.20), transparent 70%),
+      radial-gradient(540px 540px at 92% 90%, rgba(201,162,75,.16), transparent 70%);
+    animation:themeDriftA 26s ease-in-out infinite alternate;
+  }
+  html[data-theme="emas"] body::after{
+    background-image:
+      radial-gradient(620px 620px at 60% 70%, rgba(227,200,120,.11), transparent 70%),
+      radial-gradient(360px 360px at 30% 30%, rgba(201,162,75,.10), transparent 70%);
+    animation:themeDriftB 34s ease-in-out infinite alternate, themePulse 11s ease-in-out infinite alternate;
+  }
+  @keyframes themeDriftA{from{transform:translate3d(-1.5%,-1%,0) scale(1)}to{transform:translate3d(1.5%,1.5%,0) scale(1.05)}}
+  @keyframes themeDriftB{from{transform:translate3d(1.5%,1%,0) scale(1.04)}to{transform:translate3d(-1.5%,-1%,0) scale(1)}}
+  @keyframes themePulse{from{opacity:.55}to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){html[data-theme] body::before,html[data-theme] body::after{animation:none}}
   a{color:inherit;text-decoration:none}
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
   code,pre,.mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace}
