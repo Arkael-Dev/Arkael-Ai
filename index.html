@@ -404,33 +404,34 @@
      di semua tema, seperti terminal trading) */
   #tradeMonitor{display:none;margin:12px 16px 0;border:1px solid #1f2937;border-radius:12px;background:#0b0e17;color:#e5e7eb;overflow:hidden}
   .chat-card.trading #tradeMonitor{display:block}
-  #tradeMonitor .tm-head{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;background:#111827;user-select:none}
-  #tradeMonitor .tm-dot{width:8px;height:8px;border-radius:50%;background:#34d399;flex:none}
+  #tradeMonitor .tm-head{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:#111827;user-select:none}
+  #tradeMonitor .tm-dot{width:10px;height:10px;border-radius:50%;background:#34d399;flex:none}
   #tradeMonitor .tm-dot.off{background:#6b7280}
-  #tradeMonitor .tm-title{font-weight:800;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #tradeMonitor .tm-chev{color:#9ca3af;font-size:13px;line-height:1}
+  #tradeMonitor .tm-title{font-weight:800;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tradeMonitor .tm-chev{color:#9ca3af;font-size:14px;line-height:1}
   #tradeMonitor.collapsed .tm-body{display:none}
-  #tradeMonitor .tm-sum{display:flex;padding:8px 12px;border-top:1px solid #1f2937;background:#0b0e17}
+  #tradeMonitor .tm-sum{display:flex;padding:10px 14px;border-top:1px solid #1f2937;background:#0b0e17}
   #tradeMonitor .tm-sum>div{flex:1;min-width:0}
-  #tradeMonitor .tm-lbl{font-size:11px;color:#9ca3af}
-  #tradeMonitor .tm-val{font-size:16px;font-weight:800;margin-top:1px}
+  #tradeMonitor .tm-lbl{font-size:12px;color:#9ca3af}
+  #tradeMonitor .tm-val{font-size:20px;font-weight:800;margin-top:2px}
   #tradeMonitor .tm-val.pos{color:#60a5fa}
   #tradeMonitor .tm-val.neg{color:#f87171}
-  #tradeMonitor .tm-rows{border-top:1px solid #1f2937;max-height:230px;overflow-y:auto}
-  #tradeMonitor .tm-row{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-top:1px solid #1f2937}
+  #tradeMonitor .tm-rows{border-top:1px solid #1f2937;max-height:420px;overflow-y:auto}
+  #tradeMonitor .tm-row{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-top:1px solid #1f2937}
   #tradeMonitor .tm-row:first-child{border-top:none}
   #tradeMonitor .tm-row.open{border-left:3px solid #3b82f6}
-  #tradeMonitor .tm-sym{font-weight:700;font-size:14px}
+  #tradeMonitor .tm-sym{font-weight:700;font-size:16px}
   #tradeMonitor .tm-dir-buy{color:#60a5fa}
   #tradeMonitor .tm-dir-sell{color:#f87171}
-  #tradeMonitor .tm-px{font-size:12px;color:#9ca3af;margin-top:2px}
-  #tradeMonitor .tm-pl{margin-left:auto;text-align:right;font-weight:800;font-size:14px;white-space:nowrap}
+  #tradeMonitor .tm-px{font-size:14px;color:#d1d5db;margin-top:3px}
+  #tradeMonitor .tm-sltp{font-size:13px;color:#9ca3af;margin-top:2px}
+  #tradeMonitor .tm-pl{margin-left:auto;text-align:right;font-weight:800;font-size:16px;white-space:nowrap}
   #tradeMonitor .tm-pl.pos{color:#60a5fa}
   #tradeMonitor .tm-pl.neg{color:#f87171}
-  #tradeMonitor .tm-st{font-size:11px;color:#9ca3af;text-align:right;margin-top:2px;font-weight:400}
-  #tradeMonitor .tm-close{margin-top:5px;border:1px solid #374151;background:transparent;color:#e5e7eb;font:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+  #tradeMonitor .tm-st{font-size:12px;color:#9ca3af;text-align:right;margin-top:3px;font-weight:400}
+  #tradeMonitor .tm-close{margin-top:6px;border:1px solid #374151;background:transparent;color:#e5e7eb;font:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer}
   #tradeMonitor .tm-close:hover{border-color:#9ca3af}
-  #tradeMonitor .tm-empty,#tradeMonitor .tm-locked{padding:12px;font-size:13px;color:#9ca3af;line-height:1.55;border-top:1px solid #1f2937}
+  #tradeMonitor .tm-empty,#tradeMonitor .tm-locked{padding:14px;font-size:14px;color:#9ca3af;line-height:1.6;border-top:1px solid #1f2937}
   #tradeMonitor .tm-unlock{margin-top:9px;border:1px solid var(--violet);background:var(--violet);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
   .new-chat-btn{margin-left:auto;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
   .new-chat-btn:hover{border-color:var(--accent-soft2)}
@@ -2694,7 +2695,8 @@ System.out.println(res.body());</div>
       html += '<div class="tm-empty">' + escHtml(t("tmEmpty")) + '</div>';
     } else {
       html += '<div class="tm-rows">';
-      tmTrades.forEach(function(tr){
+      // Terbaru di atas — evaluasi sinyal terakhir langsung terlihat penuh.
+      tmTrades.slice().reverse().forEach(function(tr){
         var isOpen = tr.status === "open";
         var lp = isOpen ? (tmPrices[tr.symbol] && tmPrices[tr.symbol].price) : null;
         var cur = isOpen ? lp : tr.exit;
@@ -2707,8 +2709,10 @@ System.out.println(res.body());</div>
         var dirTxt = tr.dir === "BUY" ? "buy" : "sell";
         var lotTxt = (typeof tr.lot === "number" ? tr.lot.toFixed(2) : String(tr.lot));
         var stTxt = isOpen ? t("tmOpen") : (t("tmClosed") + (tr.reason === "TP" ? " (TP)" : tr.reason === "SL" ? " (SL)" : ""));
+        var sltpTxt = ((tr.sl != null) ? ("SL " + tmFmtPrice(tr.sl)) : "") + ((tr.sl != null && tr.tp != null) ? " · " : "") + ((tr.tp != null) ? ("TP " + tmFmtPrice(tr.tp)) : "");
         html += '<div class="tm-row' + (isOpen ? " open" : "") + '"><div><div class="tm-sym">' + escHtml(tr.symbol) + ', <span class="' + dirCls + '">' + dirTxt + ' ' + escHtml(lotTxt) + '</span></div>'
-          + '<div class="tm-px">' + tmFmtPrice(tr.entry) + ' → ' + tmFmtPrice(cur) + '</div></div>'
+          + '<div class="tm-px">' + tmFmtPrice(tr.entry) + ' → ' + tmFmtPrice(cur) + '</div>'
+          + (sltpTxt ? '<div class="tm-sltp">' + escHtml(sltpTxt) + '</div>' : '') + '</div>'
           + '<div class="tm-pl ' + plCls + '">' + plTxt + '<div class="tm-st">' + escHtml(stTxt) + ' · ' + escHtml(tmFmtTime(isOpen ? tr.openedAt : tr.closedAt)) + '</div>'
           + (isOpen ? '<button type="button" class="tm-close" data-tm-close="' + escHtml(tr.id) + '">' + escHtml(t("tmClose")) + '</button>' : '')
           + '</div></div>';
