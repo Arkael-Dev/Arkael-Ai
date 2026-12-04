@@ -2192,7 +2192,7 @@ System.out.println(res.body());</div>
       for (var i = 0; i < s.length; i++) hc = ((hc << 5) + hc + s.charCodeAt(i)) >>> 0;
       return "c" + hc.toString(36);
     }
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     if (!k || k === FREE_KEY) return "gratis";
     var h = 5381;
     for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0;
@@ -2494,7 +2494,7 @@ System.out.println(res.body());</div>
     } catch(e){ tmTrades = []; }
   }
   function tmSave(){ try { localStorage.setItem(LS_TRADES, JSON.stringify(tmTrades.slice(0, TRADE_MAX))); } catch(e){} }
-  function tmIsPro(){ var k = (keyInput.value || "").trim(); return !!(k && k !== FREE_KEY); }
+  function tmIsPro(){ var k = effectiveKey(); return !!(k && k !== FREE_KEY); }
   function tmUnlocked(){ return tmIsPro() || !!customRouter(); }
   var TM_BASES = ["EUR","GBP","JPY","AUD","CAD","CHF","NZD","USD","XAU","XAG","BTC","ETH","SOL","XRP","DOGE","LTC","ADA","BNB","IDR","SGD","HKD","CNY","KRW","INR"];
   function tmNormPair(raw){
@@ -2791,11 +2791,11 @@ System.out.println(res.body());</div>
   })();
   // --- Mode Gratis / Pro ---
   function currentKey(){
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     return k ? k : FREE_KEY;
   }
   function refreshMode(){
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     if (k && k !== FREE_KEY){
       modeBadge.textContent = t("modePro");
       modeBadge.classList.add("pro");
@@ -2821,7 +2821,7 @@ System.out.println(res.body());</div>
     var lbl = document.getElementById("tokenChipLbl");
     var cr = null;
     try { cr = customRouter(); } catch(e){}
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     chip.classList.remove("pro", "custom");
     if (cr){ if (lbl) lbl.textContent = t("routerCustom"); chip.classList.add("custom"); }
     else if (k && k !== FREE_KEY){ if (lbl) lbl.textContent = t("sideKeyPro"); chip.classList.add("pro"); }
@@ -2835,14 +2835,29 @@ System.out.println(res.body());</div>
   // sengaja. Pengosongan tanpa jejak hapus user = ulah browser.
   var keyDelIntent = false;     // tombol hapus ditekan sejak event input terakhir
   var keyEmptiedByUser = false; // field terakhir jadi kosong karena hapus user
+  var keyDelTimer = null;
+  function armKeyDelIntent(){
+    keyDelIntent = true;
+    if (keyDelTimer) clearTimeout(keyDelTimer);
+    // Niat hapus hanya berlaku untuk event input yang LANGSUNG
+    // mengikutinya. Backspace yang tidak menghasilkan input (mis. kursor
+    // di posisi 0, field sudah kosong) tidak boleh meracuni pengosongan
+    // field oleh browser belakangan (pindah tab / bfcache).
+    keyDelTimer = setTimeout(function(){ keyDelIntent = false; }, 500);
+  }
   function saveKeyInput(){
+    // JANGAN PERNAH timpa simpanan dengan string kosong: pengosongan
+    // field oleh browser tidak boleh mengosongkan simpanan.
     try {
       var v = keyInput.value.trim();
+      if (!v) return;
       localStorage.setItem(LS_KEY, v);
-      if (v) localStorage.setItem(LS_KEY_BAK, v); // cadangan: kunci terakhir yang valid
+      localStorage.setItem(LS_KEY_BAK, v); // cadangan: kunci terakhir yang valid
     } catch(e){}
   }
-  function clearKeyBackup(){ try { localStorage.removeItem(LS_KEY_BAK); } catch(e){} }
+  // SATU-SATUNYA jalan menghapus simpanan: hapus sengaja yang diputuskan
+  // di event change. Tidak ada jalan lain yang boleh menghapus LS_KEY.
+  function clearStoredKey(){ try { localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_KEY_BAK); } catch(e){} }
   function storedKey(){
     try {
       var s = localStorage.getItem(LS_KEY);
@@ -2851,6 +2866,15 @@ System.out.println(res.body());</div>
       if (b){ try { localStorage.setItem(LS_KEY, b); } catch(e){} return b; }
     } catch(e){}
     return "";
+  }
+  // Kunci efektif: field bila ada isinya, simpanan sebagai cadangan.
+  // Sumber kebenaran = simpanan (localStorage); field hanya editor.
+  // Browser bisa mengosongkan field kapan saja (bfcache/autofill/
+  // pindah tab) — room, chip, gating monitor, dan panggilan API
+  // tidak boleh ikut hilang hanya karena field sempat kosong.
+  function effectiveKey(){
+    var f = (keyInput.value || "").trim();
+    return f || storedKey();
   }
   function restoreKeyIfCleared(){
     // Chrome Android kadang mengosongkan field password saat load /
@@ -2871,21 +2895,22 @@ System.out.println(res.body());</div>
   } catch(e){}
   keyInput.addEventListener("keydown", function(e){
     var k = e.key || "";
-    if (k === "Backspace" || k === "Delete" || e.keyCode === 8 || e.keyCode === 46) keyDelIntent = true;
+    if (k === "Backspace" || k === "Delete" || e.keyCode === 8 || e.keyCode === 46) armKeyDelIntent();
   });
   // Keyboard HP tertentu tidak mengirim keydown untuk hapus — tangkap juga
   // lewat beforeinput (deleteContentBackward/Forward, deleteByCut).
   keyInput.addEventListener("beforeinput", function(e){
     var t = e.inputType || "";
-    if (t.indexOf("delete") === 0) keyDelIntent = true;
+    if (t.indexOf("delete") === 0) armKeyDelIntent();
   });
-  keyInput.addEventListener("cut", function(){ keyDelIntent = true; });
+  keyInput.addEventListener("cut", function(){ armKeyDelIntent(); });
   keyInput.addEventListener("input", function(){
     // Atribusi pengosongan: kosong karena hapus user vs kosong karena browser.
     if (!keyInput.value.trim()) keyEmptiedByUser = keyDelIntent;
     else keyEmptiedByUser = false;
     var wasDelete = keyDelIntent;
     keyDelIntent = false; // dikonsumsi event input ini
+    if (keyDelTimer){ clearTimeout(keyDelTimer); keyDelTimer = null; }
     // Jangan timpa kunci tersimpan dengan string kosong: pengosongan
     // field oleh browser (autofill/bfcache) juga memicu event input.
     // Pengosongan sengaja oleh user tetap tersimpan lewat event change.
@@ -2907,8 +2932,7 @@ System.out.println(res.body());</div>
     if (keyInput.value.trim()){
       saveKeyInput();
     } else if (keyEmptiedByUser && storedKey()){
-      saveKeyInput();
-      clearKeyBackup(); // hapus sengaja: cadangan ikut dihapus
+      clearStoredKey(); // hapus sengaja: utama + cadangan ikut dihapus
     } else restoreKeyIfCleared();
     keyEmptiedByUser = false; // konsumsi: satu change = satu keputusan
     if (histCtx() !== oldCtx){
@@ -2925,7 +2949,12 @@ System.out.println(res.body());</div>
   });
   // Pulihkan kunci bila field dikosongkan browser setelah halaman tampil.
   window.addEventListener("pageshow", restoreKeyIfCleared);
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) restoreKeyIfCleared(); });
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden){ keyDelIntent = false; keyEmptiedByUser = false; }
+    else restoreKeyIfCleared();
+  });
+  window.addEventListener("pagehide", function(){ keyDelIntent = false; keyEmptiedByUser = false; });
+  keyInput.addEventListener("blur", function(){ keyDelIntent = false; keyEmptiedByUser = false; });
   keyInput.addEventListener("focus", function(){
     restoreKeyIfCleared(); // isi dulu bila browser mengosongkan
     keyDelIntent = false;
@@ -4729,7 +4758,7 @@ log.addEventListener("click", function(e){
       return;
     }
     if (!st) return;
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     st.textContent = (k && k !== FREE_KEY) ? t("keyStatusPro") : t("keyStatusFree");
     if (sk){ var isPro = !!(k && k !== FREE_KEY); sk.textContent = isPro ? t("sideKeyPro") : t("sideKeyFree"); sk.classList.toggle("pro", isPro); }
   }
@@ -5011,7 +5040,7 @@ log.addEventListener("click", function(e){
   }
   function loadTokenBalance(){
     if (!tokBody) return;
-    var k = (keyInput.value || "").trim();
+    var k = effectiveKey();
     // Gratis (tanpa kunci / kunci gratis): status gratis + ajakan beli paket.
     // /api/free-ai tidak memberi angka sisa token, jadi tidak ada angka sisa
     // yang ditampilkan (jangan mengada-ada).
