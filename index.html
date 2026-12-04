@@ -317,6 +317,9 @@
   .token-chip svg{width:14px;height:14px}
   .token-chip.pro{border-color:rgba(52,211,153,.5);color:var(--green-soft);background:var(--green-bg)}
   .token-chip.custom{border-color:rgba(96,165,250,.5);color:#60a5fa}
+  /* Desktop: status "Pro" di tombol API Key sidebar redundan dengan chip
+     token di header — sembunyikan; di HP tetap tampil (drawer menutup header). */
+  @media(min-width:1024px){#sideKeyState{display:none}}
   /* Mode Trading */
   .mode-row{display:flex;gap:8px;align-items:center;padding:12px 18px 0;flex-wrap:wrap}
   .mode-chip{
@@ -2802,6 +2805,12 @@ System.out.println(res.body());</div>
     }
     var kd = document.getElementById("keyDot");
     if (kd) kd.style.display = k ? "" : "none";
+    // Badge "Mode Pro" redundan dengan chip token di sebelah robot
+    // (sudah "Pro") — sembunyikan bila Pro/Kustom; tampilkan hanya
+    // untuk gratis (info kuota 200rb token/hari yang tidak ada di chip).
+    var cr0 = null;
+    try { cr0 = customRouter(); } catch(e){}
+    if (modeBadge) modeBadge.style.display = ((k && k !== FREE_KEY) || cr0) ? "none" : "";
     syncTokenChip();
     updateKeyStatus();
   }
