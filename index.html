@@ -2036,6 +2036,45 @@ System.out.println(res.body());</div>
     pendingState.ts = now;
     writePending(pendingState);
   }
+  // --- Timeout stream menggantung ---
+  // Kalau user keluar web (pindah aplikasi) di tengah jawaban, koneksi SSE
+  // bisa mati diam-diam sementara bubble tetap "AI sedang berpikir..." —
+  // resumePending() lama tidak jalan karena busy masih true. Perbaikannya:
+  // lacak kapan terakhir ada data masuk (lastChunkAt); kalau stream sudah
+  // lama diam saat user kembali (atau watchdog melihatnya), batalkan stream
+  // yang menggantung itu lalu lanjutkan otomatis lewat jalur resume
+  // (non-stream). Batal manual oleh user (cancelChat) mematikan flag ini
+  // supaya jawabannya tidak dilanjutkan.
+  var lastChunkAt = 0, hiddenAt = 0, staleTimer = null, staleResumeArmed = false;
+  function abortStaleAndResume(){
+    if (!busy || !curFetchCtl || staleResumeArmed) return;
+    var snap = pendingState ? {ctx: pendingState.ctx, mode: pendingState.mode, model: pendingState.model, partial: pendingState.partial, ts: Date.now()} : null;
+    if (!snap) return;
+    staleResumeArmed = true;
+    try { curFetchCtl.abort(); } catch(e){}
+    var tries = 0;
+    var iv = setInterval(function(){
+      tries++;
+      if (!staleResumeArmed){ clearInterval(iv); return; }
+      if (busy){
+        if (tries > 20){ clearInterval(iv); staleResumeArmed = false; }
+        return;
+      }
+      clearInterval(iv);
+      staleResumeArmed = false;
+      pendingState = snap; // kembalikan pending (outer catch doFetch sudah clearPending)
+      savePending(true);
+      resumePending();
+    }, 500);
+  }
+  function onTabVisible(){
+    if (busy && curFetchCtl){
+      var away = hiddenAt ? (Date.now() - hiddenAt) : 999999;
+      var lim = (chatMode === "manhua") ? 300000 : (pendingState && pendingState.partial ? 60000 : 150000);
+      if (away > 15000 && Date.now() - lastChunkAt > lim){ abortStaleAndResume(); return; }
+    }
+    resumePending();
+  }
   var histStore = {}, savedStore = {};
   function lsRead(k){ try { var v = JSON.parse(localStorage.getItem(k) || "{}"); return (v && typeof v === "object") ? v : {}; } catch(e){ return {}; } }
   function lsWrite(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -2159,6 +2198,7 @@ System.out.println(res.body());</div>
   var MANHUA_AGREE = ["iya","ya","lanjut","lanjutkan","yes","ok","oke","mau"];
   function cancelChat(){
     if (!busy) return;
+    staleResumeArmed = false; // batal manual: jangan lanjutkan otomatis
     stopVoice();
     if (curFetchCtl){ try { curFetchCtl.abort(); } catch(e){} }
     // Bila sedang jeda retry (tidak ada fetch aktif), hapus bubble thinking langsung.
@@ -2258,9 +2298,9 @@ System.out.println(res.body());</div>
   });
   // Simpan otomatis obrolan saat halaman ditinggalkan (ganti aplikasi / tutup tab di HP)
   function archiveOnLeave(){ try{ archiveCurrent(); saveHist(); }catch(e){} try{ savePending(true); }catch(e){} }
-  document.addEventListener("visibilitychange", function(){ if (document.hidden) archiveOnLeave(); else resumePending(); });
+  document.addEventListener("visibilitychange", function(){ if (document.hidden){ hiddenAt = Date.now(); archiveOnLeave(); } else onTabVisible(); });
   window.addEventListener("pagehide", archiveOnLeave);
-  window.addEventListener("pageshow", function(e){ if (e.persisted) resumePending(); });
+  window.addEventListener("pageshow", function(e){ if (e.persisted) onTabVisible(); });
 
   // --- Mode Gratis / Pro ---
   function currentKey(){
@@ -3228,6 +3268,19 @@ log.addEventListener("click", function(e){
     // jawaban (bukan ke room yang sedang dibuka).
     var fetchCtx = curCtx, fetchMode = chatMode;
     var reqModel = (resume && resume.model) || MODEL;
+    // Watchdog stream (hanya untuk request streaming; resume non-stream
+    // tidak diawasi — itu sendiri jalur pemulihan). Kalau tidak ada data
+    // masuk terlalu lama, stream dianggap mati lalu dilanjutkan otomatis.
+    // Manhua boleh diam lebih lama (multi-batch tanpa delta).
+    lastChunkAt = Date.now();
+    if (staleTimer){ clearInterval(staleTimer); staleTimer = null; }
+    if (!resume){
+      staleTimer = setInterval(function(){
+        if (!busy) return;
+        var lim = (fetchMode === "manhua") ? 300000 : (pendingState && pendingState.partial ? 60000 : 150000);
+        if (Date.now() - lastChunkAt > lim) abortStaleAndResume();
+      }, 10000);
+    }
     // Gangguan sesaat (jaringan / server 5xx) dicoba ulang 1x setelah 2 detik
     // sebelum menampilkan pesan error. 401/402/403/429 dan balasan kosong
     // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry.
@@ -3282,6 +3335,7 @@ log.addEventListener("click", function(e){
       }
       function pump(){
         return reader.read().then(function(r){
+          lastChunkAt = Date.now();
           if (r.done) {
             // Stream berakhir TANPA [DONE]. Kalau user yang membatalkan
             // (AbortController), lempar AbortError supaya bubble dihapus
@@ -3502,7 +3556,7 @@ log.addEventListener("click", function(e){
       addToolbar(typing, msg);
       scrollLog();
     })
-    .finally(function(){ setBusy(false); curFetchCtl = null; curTypingEl = null; });
+    .finally(function(){ setBusy(false); curFetchCtl = null; curTypingEl = null; if (staleTimer){ clearInterval(staleTimer); staleTimer = null; } });
   }
 
   // --- Lanjutkan jawaban yang ditinggal: bila ada "pending" untuk room ini
