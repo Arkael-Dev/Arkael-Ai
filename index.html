@@ -311,6 +311,12 @@
     border:1px solid var(--border);color:var(--accent-soft);background:var(--accent-bg);
   }
   .mode-badge.pro{border-color:rgba(52,211,153,.5);color:var(--green-soft);background:var(--green-bg)}
+  /* Chip token di sebelah robot (avatar model): status kunci selalu
+     terlihat + ketuk untuk masukin token — tidak tersembunyi di pinggir. */
+  .token-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-soft);background:var(--input-bg);color:var(--muted);font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;flex:none}
+  .token-chip svg{width:14px;height:14px}
+  .token-chip.pro{border-color:rgba(52,211,153,.5);color:var(--green-soft);background:var(--green-bg)}
+  .token-chip.custom{border-color:rgba(96,165,250,.5);color:#60a5fa}
   /* Mode Trading */
   .mode-row{display:flex;gap:8px;align-items:center;padding:12px 18px 0;flex-wrap:wrap}
   .mode-chip{
@@ -1228,6 +1234,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
           <span class="model-btn-mult" id="modelBtnMult">1x</span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
+        <button class="token-chip" id="tokenChip" type="button" data-i18n-title="keySettingsTitle" title="API key &amp; pengaturan" aria-label="API key &amp; pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M11 12l9-9M17 4l2.5 2.5M14 7l2.5 2.5"/></svg><span id="tokenChipLbl">Gratis</span></button>
         <span class="mode-badge" id="modeBadge">Mode Gratis — 200rb token/hari</span>
         <span class="trade-pill" id="modePill">Agen Trading</span>
         <div class="chat-top-actions">
@@ -2795,17 +2802,47 @@ System.out.println(res.body());</div>
     }
     var kd = document.getElementById("keyDot");
     if (kd) kd.style.display = k ? "" : "none";
+    syncTokenChip();
     updateKeyStatus();
   }
+  // Chip token di sebelah robot: Pro (hijau) / Kustom (biru) / Gratis.
+  function syncTokenChip(){
+    var chip = document.getElementById("tokenChip");
+    if (!chip) return;
+    var lbl = document.getElementById("tokenChipLbl");
+    var cr = null;
+    try { cr = customRouter(); } catch(e){}
+    var k = (keyInput.value || "").trim();
+    chip.classList.remove("pro", "custom");
+    if (cr){ if (lbl) lbl.textContent = t("routerCustom"); chip.classList.add("custom"); }
+    else if (k && k !== FREE_KEY){ if (lbl) lbl.textContent = t("sideKeyPro"); chip.classList.add("pro"); }
+    else { if (lbl) lbl.textContent = t("sideKeyFree"); }
+  }
+  var LS_KEY_BAK = "arkaelai.key.bak";
+  var keyTouched = false; // true bila user benar-benar mengetik/menghapus di field kunci
   function saveKeyInput(){
-    try { localStorage.setItem(LS_KEY, keyInput.value.trim()); } catch(e){}
+    try {
+      var v = keyInput.value.trim();
+      localStorage.setItem(LS_KEY, v);
+      if (v) localStorage.setItem(LS_KEY_BAK, v); // cadangan: kunci terakhir yang valid
+    } catch(e){}
+  }
+  function clearKeyBackup(){ try { localStorage.removeItem(LS_KEY_BAK); } catch(e){} }
+  function storedKey(){
+    try {
+      var s = localStorage.getItem(LS_KEY);
+      if (s) return s;
+      var b = localStorage.getItem(LS_KEY_BAK);
+      if (b){ try { localStorage.setItem(LS_KEY, b); } catch(e){} return b; }
+    } catch(e){}
+    return "";
   }
   function restoreKeyIfCleared(){
     // Chrome Android kadang mengosongkan field password saat load /
     // bfcache (autofill) — bila kunci tersimpan masih ada, pulihkan ke
     // field supaya token tidak hilang setelah refresh.
     try {
-      var s = localStorage.getItem(LS_KEY);
+      var s = storedKey();
       if (s && !keyInput.value){
         keyInput.value = s;
         refreshMode();
@@ -2814,10 +2851,12 @@ System.out.println(res.body());</div>
     } catch(e){}
   }
   try {
-    var saved = localStorage.getItem(LS_KEY);
+    var saved = storedKey();
     if (saved) keyInput.value = saved;
   } catch(e){}
+  keyInput.addEventListener("keydown", function(){ keyTouched = true; });
   keyInput.addEventListener("input", function(){
+    if (document.activeElement === keyInput) keyTouched = true;
     // Jangan timpa kunci tersimpan dengan string kosong: pengosongan
     // field oleh browser (autofill/bfcache) juga memicu event input.
     // Pengosongan sengaja oleh user tetap tersimpan lewat event change.
@@ -2827,7 +2866,13 @@ System.out.println(res.body());</div>
   refreshMode();
   // Ganti kunci = ganti konteks obrolan (riwayat per mode + per kunci)
   keyInput.addEventListener("change", function(){
-    saveKeyInput();
+    // Hanya simpan pengosongan bila user benar-benar menyentuh field
+    // (ketik/hapus sendiri). Pengosongan oleh browser tanpa sentuhan
+    // user TIDAK boleh menghapus kunci tersimpan — pulihkan saja.
+    if (keyInput.value.trim() || keyTouched){
+      saveKeyInput();
+      if (!keyInput.value.trim()) clearKeyBackup(); // hapus sengaja: cadangan ikut dihapus
+    } else restoreKeyIfCleared();
     callEnd(); // ganti token: akhiri panggilan (room berubah)
     archiveCurrent(prevKeyId); // ganti token: arsipkan dulu ke token LAMA (nilai input sudah token baru)
     saveHist();
@@ -4662,6 +4707,8 @@ log.addEventListener("click", function(e){
     if (bd) bd.classList.remove("open");
   }
   document.getElementById("keyBtn").addEventListener("click", openKeyModal);
+  var tkc = document.getElementById("tokenChip");
+  if (tkc) tkc.addEventListener("click", openKeyModal);
   var skb = document.getElementById("sideKeyBtn");
   if (skb) skb.addEventListener("click", openKeyModal);
   document.getElementById("keyClose").addEventListener("click", closeKeyModal);
