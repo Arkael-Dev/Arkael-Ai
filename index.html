@@ -3407,6 +3407,7 @@ log.addEventListener("click", function(e){
   }
   function callListen(){
     if (!callActive || callSpeaking || busy) return;
+    if (document.hidden) return; // tab di latar: mic tidak bisa dipakai — diam saja, lanjut lagi saat kembali
     if (callRecog) return;
     try{
       var r = new SR();
@@ -3437,7 +3438,11 @@ log.addEventListener("click", function(e){
         callRecog = null;
         if (!callActive) return;
         var err = (ev && ev.error) || "";
-        if (err === "not-allowed" || err === "service-not-allowed"){ callEnd(); showAttErr(t("callMicDenied")); return; }
+        if (err === "not-allowed" || err === "service-not-allowed"){
+          // Tab di latar: browser yang mematikan mic, bukan user menolak izin — jangan matikan panggilan.
+          if (document.hidden) return;
+          callEnd(); showAttErr(t("callMicDenied")); return;
+        }
         // no-speech / network / aborted: coba lagi.
         if (callListenTimer) return;
         callListenTimer = setTimeout(function(){ callListenTimer = null; callListen(); }, 800);
@@ -3935,8 +3940,17 @@ log.addEventListener("click", function(e){
     // Lanjutan (resume) memakai non-stream: satu jawaban lengkap, supaya
     // tidak ada lagi stream yang bisa mati di tengah jalan saat user kembali.
     attempt(0, resume ? false : true).catch(function(err){
+      var isAbort = ctl.signal.aborted || (err && err.name === "AbortError");
+      var isNet = !isAbort && err && !err.status && err.message !== "empty";
+      if (isNet && document.hidden){
+        // Tab di latar saat koneksi mati (user pindah aplikasi): jangan
+        // tampilkan error mati dan jangan hapus pending — jawaban dilanjutkan
+        // otomatis lewat resumePending() saat tab kembali terlihat.
+        if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
+        return;
+      }
       clearPending();
-      if (ctl.signal.aborted || (err && err.name === "AbortError")){
+      if (isAbort){
         // Dibatalkan user: hapus bubble thinking, tanpa pesan error.
         // Pesan user tetap di riwayat; hanya jawaban AI yang dibatalkan.
         if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
