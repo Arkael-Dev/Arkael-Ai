@@ -2523,23 +2523,45 @@ System.out.println(res.body());</div>
     }
     return {pl: move, kind: "diff"};
   }
-  // Cari pair pertama yang VALID di teks ("EUR/USD" atau "EURUSD").
-  // Kata 6 huruf biasa (mis. "Sinyal", "posisi", "target") dilewati —
-  // hanya yang kedua belah 3-hurufnya mata uang/komoditas yang dikenal.
+  // Nama umum (Indonesia/Inggris) -> pair: agen menjawab pakai kata
+  // "Bitcoin"/"emas"/"BTC", bukan kode "BTCUSD"/"XAUUSD". "ada" TIDAK
+  // dipetakan ke ADAUSD (kata "ada" terlalu umum di bahasa Indonesia).
+  var TM_ALIASES = [
+    [/bitcoin/i, "BTCUSD"], [/\bbtc\b/i, "BTCUSD"],
+    [/ethereum/i, "ETHUSD"], [/\beth\b/i, "ETHUSD"],
+    [/\bemas\b/i, "XAUUSD"], [/\bgold\b/i, "XAUUSD"],
+    [/\bperak\b/i, "XAGUSD"], [/\bsilver\b/i, "XAGUSD"],
+    [/solana/i, "SOLUSD"], [/\bsol\b/i, "SOLUSD"],
+    [/ripple/i, "XRPUSD"], [/\bxrp\b/i, "XRPUSD"],
+    [/dogecoin/i, "DOGEUSD"], [/\bdoge\b/i, "DOGEUSD"],
+    [/litecoin/i, "LTCUSD"], [/\bltc\b/i, "LTCUSD"],
+    [/cardano/i, "ADAUSD"], [/\bbnb\b/i, "BNBUSD"]
+  ];
+  // Cari pair pertama yang VALID di teks ("EUR/USD", "EURUSD", atau nama
+  // umum seperti "Bitcoin"/"emas"). Kata 6 huruf biasa (mis. "Sinyal",
+  // "posisi", "target") dilewati — hanya yang kedua belah 3-hurufnya
+  // mata uang/komoditas yang dikenal. Bila ada beberapa kandidat, yang
+  // paling awal di teks yang dipakai.
   function tmFindPair(text){
     var t = String(text || "");
-    var re, m;
+    var best = null;
+    function consider(sym, idx){ if (sym && (best === null || idx < best.index)) best = {symbol: sym, index: idx}; }
+    var re, m, i;
     re = /\b([A-Za-z]{3})\s*\/\s*([A-Za-z]{3})\b/g;
     while ((m = re.exec(t))){
       var s = tmNormPair(m[1] + m[2]);
-      if (s) return {symbol: s, index: m.index};
+      if (s) consider(s, m.index);
     }
     re = /\b([A-Za-z]{6})\b/g;
     while ((m = re.exec(t))){
       var s2 = tmNormPair(m[1]);
-      if (s2) return {symbol: s2, index: m.index};
+      if (s2) consider(s2, m.index);
     }
-    return null;
+    for (i = 0; i < TM_ALIASES.length; i++){
+      var am = TM_ALIASES[i][0].exec(t);
+      if (am) consider(TM_ALIASES[i][1], am.index);
+    }
+    return best;
   }
   function tmParseSignal(text){
     if (!text) return null;
@@ -2557,6 +2579,10 @@ System.out.println(res.body());</div>
     var windowTxt = start >= 0 ? t.slice(start, start + 160) : t;
     var nums = windowTxt.match(/\d+(?:[.,]\d+)+/g) || [];
     if (!nums.length) nums = t.match(/\d+(?:[.,]\d+)+/g) || [];
+    // Harga bulat tanpa desimal (mis. BTC 97000, Solana 210): pakai
+    // angka bulat >= 2 digit sebagai fallback.
+    if (!nums.length) nums = windowTxt.match(/\b\d{2,}\b/g) || [];
+    if (!nums.length) nums = t.match(/\b\d{2,}\b/g) || [];
     for (var i = 0; i < nums.length; i++){ entry = tmParseNum(nums[i], sym); if (entry != null) break; }
     if (entry == null) return null;
     var slM = t.match(/(?:SL|stop[\s-]?loss)\s*:?\s*(\d+(?:[.,]\d+)?)/i);
