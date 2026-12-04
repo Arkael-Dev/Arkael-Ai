@@ -3097,6 +3097,11 @@ log.addEventListener("click", function(e){
     var cb = document.getElementById("cancelBtn");
     if (cb) cb.style.display = b ? "" : "none";
     if (!b) input.focus();
+    // Mode telepon: label tombol harus jujur — saat fetch jalan tampilkan
+    // "AI sedang berpikir...", bukan "Mendengarkan..." (sebelumnya label
+    // tidak pernah diperbarui saat busy berubah, jadi user mengira mikrofon
+    // sedang mendengarkan padahal AI masih berpikir).
+    if (callActive) callSetUI();
   }
   (function(){
     var cb = document.getElementById("cancelBtn");
@@ -3631,7 +3636,11 @@ log.addEventListener("click", function(e){
     if (!resume){
       staleTimer = setInterval(function(){
         if (!busy) return;
-        var lim = (fetchMode === "manhua") ? 300000 : (pendingState && pendingState.partial ? 60000 : 150000);
+        // Mode telepon: stream yang diam 40 detik tanpa chunk dianggap mati
+        // (bukan 150 detik seperti chat biasa) — di panggilan suara, menunggu
+        // 2,5 menit tanpa kabar terasa seperti panggilan mati, padahal
+        // pemulihan (abort + resume non-stream) sudah tersedia.
+        var lim = (fetchMode === "manhua") ? 300000 : (pendingState && pendingState.partial ? 60000 : (callActive ? 40000 : 150000));
         if (Date.now() - lastChunkAt > lim) abortStaleAndResume();
       }, 10000);
     }
