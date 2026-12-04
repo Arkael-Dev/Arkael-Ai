@@ -2011,6 +2011,27 @@ System.out.println(res.body());</div>
   // --- Riwayat chat per mode + per API key (tiap agen punya obrolan sendiri) ---
   var LS_HIST = "arkaelai.hist.v1";
   var LS_SAVED = "arkaelai.saved.v1";
+  // --- Jawaban yang ditinggal (tahan ditinggal): bila user keluar browser
+  // di tengah jawaban (pindah aplikasi / tutup tab / kunci HP), stream
+  // mati di sisi klien dan jawabannya hilang. Simpan "pending" (room,
+  // model, teks parsial) ke localStorage tiap chunk, lalu lanjutkan
+  // otomatis (non-stream) begitu user kembali ke room itu.
+  var LS_PENDING = "arkaelai.pending.v1";
+  var PENDING_TTL = 24*3600*1000; // >24 jam tidak dilanjutkan otomatis
+  var pendingState = null; // jawaban yang sedang berjalan (di-update tiap chunk)
+  var lastPendingSave = 0;
+  var initDone = false; // true setelah seluruh init selesai (applyLang terakhir)
+  function readPending(){ try{ var p=JSON.parse(localStorage.getItem(LS_PENDING)||"null"); return (p&&typeof p==="object"&&p.ctx&&p.mode&&typeof p.partial==="string")?p:null; }catch(e){ return null; } }
+  function writePending(p){ try{ localStorage.setItem(LS_PENDING, JSON.stringify(p)); }catch(e){} }
+  function clearPending(){ pendingState=null; try{ localStorage.removeItem(LS_PENDING); }catch(e){} }
+  function savePending(force){
+    if (!pendingState) return;
+    var now = Date.now();
+    if (!force && now - lastPendingSave < 400) return;
+    lastPendingSave = now;
+    pendingState.ts = now;
+    writePending(pendingState);
+  }
   var histStore = {}, savedStore = {};
   function lsRead(k){ try { var v = JSON.parse(localStorage.getItem(k) || "{}"); return (v && typeof v === "object") ? v : {}; } catch(e){ return {}; } }
   function lsWrite(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
@@ -2072,6 +2093,7 @@ System.out.println(res.body());</div>
   }
   function newChat(){
     stopVoice();
+    clearPending(); // obrolan baru = jawaban tertinggal ditinggalkan
     archiveCurrent();
     history = [];
     nextEpisode = null;
@@ -2140,6 +2162,7 @@ System.out.println(res.body());</div>
       curTypingEl.parentNode.removeChild(curTypingEl);
     }
     curFetchCtl = null; curTypingEl = null;
+    clearPending(); // dibatalkan user: jangan dilanjutkan otomatis saat kembali
     setBusy(false);
   }
 
@@ -2211,6 +2234,11 @@ System.out.println(res.body());</div>
     renderLog();
     // Perbarui info model (footer + tombol model).
     updateModelBtn();
+    // Masuk ke room yang punya jawaban tertinggal: lanjutkan otomatis.
+    // Selama init (initDone false) dilewati — applyLang di akhir script
+    // memanggil renderLog() dan akan menghapus bubble resume; resume
+    // init ditangani sekali di akhir script, setelah applyLang.
+    if (initDone) resumePending();
   }
   modeBtns.chat.addEventListener("click", function(){ setMode("chat"); });
   modeBtns.trading.addEventListener("click", function(){ setMode("trading"); });
@@ -2224,9 +2252,10 @@ System.out.println(res.body());</div>
     b.addEventListener("click", function(){ input.value = b.getAttribute("data-q"); if (!busy) send(); });
   });
   // Simpan otomatis obrolan saat halaman ditinggalkan (ganti aplikasi / tutup tab di HP)
-  function archiveOnLeave(){ try{ archiveCurrent(); saveHist(); }catch(e){} }
-  document.addEventListener("visibilitychange", function(){ if (document.hidden) archiveOnLeave(); });
+  function archiveOnLeave(){ try{ archiveCurrent(); saveHist(); }catch(e){} try{ savePending(true); }catch(e){} }
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) archiveOnLeave(); else resumePending(); });
   window.addEventListener("pagehide", archiveOnLeave);
+  window.addEventListener("pageshow", function(e){ if (e.persisted) resumePending(); });
 
   // --- Mode Gratis / Pro ---
   function currentKey(){
@@ -2316,6 +2345,8 @@ System.out.println(res.body());</div>
       setMode(savedMode);
     }
   }catch(e){}
+  // (Resume jawaban tertinggal saat load ada di akhir script, setelah
+  // applyLang — lihat bawah.)
 
   // --- Suara AI: Dengarkan jawaban (Edge Neural — Ardi cowok / Gadis cewek) ---
   // POST /api/tts di origin yang sama (vhost arkaelai.us.ci meneruskan ke handler Clipper).
@@ -3060,15 +3091,32 @@ log.addEventListener("click", function(e){
     scrollLog(true);
     doFetch(typing, false);
   }
-  function doFetch(typing, popUserOnError){
+  function doFetch(typing, popUserOnError, resume){
     setBusy(true);
     var ctl = new AbortController();
     curFetchCtl = ctl; curTypingEl = typing;
+    // Room + model saat request ini dikirim — dipakai finalizeReply supaya
+    // jawaban tetap masuk ke room ASAL bila user pindah mode/token di tengah
+    // jawaban (bukan ke room yang sedang dibuka).
+    var fetchCtx = curCtx, fetchMode = chatMode;
+    var reqModel = (resume && resume.model) || MODEL;
     // Gangguan sesaat (jaringan / server 5xx) dicoba ulang 1x setelah 2 detik
     // sebelum menampilkan pesan error. 401/402/403/429 dan balasan kosong
     // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry.
-    var streamedAny = false; // true bila sudah ada chunk jawaban yang tampil
-    var streamText = "", streamPanels = null, streamNext; // streamNext: undefined = event nextEpisode belum diterima
+    var streamedAny = !!((resume && resume.partial)); // resume: teks parsial sudah tampil sebelumnya
+    var streamText = (resume && resume.partial) || "", streamPanels = null, streamNext; // streamNext: undefined = event nextEpisode belum diterima
+    // Simpan "pending" (room + model + teks parsial) supaya jawaban bisa
+    // dilanjutkan otomatis bila user keluar browser di tengah stream.
+    pendingState = {ctx: fetchCtx, mode: fetchMode, model: reqModel, partial: streamText, ts: Date.now()};
+    savePending(true);
+    if (resume){
+      // Tampilkan teks parsial yang sudah didapat — jawaban dilanjutkan dari
+      // titik ditinggalkan, bukan dari nol.
+      typing.classList.remove("is-thinking");
+      var rb0 = typing.querySelector(".msg-body");
+      if (streamText){ if (rb0) rb0.textContent = streamText; }
+      else setTyping(typing);
+    }
     // Pesan yang dikirim ke server: entri user yang punya sentUrl (jawaban
     // setuju "iya" di mode Manhua) diganti isinya dengan URL episode
     // berikutnya — bubble tetap menampilkan kata aslinya.
@@ -3101,6 +3149,7 @@ log.addEventListener("click", function(e){
       function renderPartial(){
         if (body) body.textContent = streamText;
         else typing.textContent = streamText;
+        if (pendingState){ pendingState.partial = streamText; savePending(); }
         scrollLog();
       }
       function pump(){
@@ -3168,6 +3217,8 @@ log.addEventListener("click", function(e){
     // TIDAK di-retry. Batal (AbortError) juga TIDAK di-retry. Bila sudah ada
     // chunk yang tampil, TIDAK di-retry (jawaban parsial dijadikan jawaban).
     function finalizeReply(reply, panels, nextEp){
+      clearPending();
+      var sameRoom = (curCtx === fetchCtx);
       typing.classList.remove("is-thinking");
       var body = typing.querySelector(".msg-body");
       if (body) body.innerHTML = mdRender(reply); else typing.innerHTML = mdRender(reply);
@@ -3185,16 +3236,29 @@ log.addEventListener("click", function(e){
       // (khusus mode manhua saja — mode lain tetap harus tekan Dengarkan).
       // Berlaku juga saat lanjut episode (tombol Lanjut / ketik "iya"),
       // karena semua narasi baru lewat finalizeReply ini.
-      if (chatMode === "manhua"){
+      // Hanya bila user masih di room ini (jangan bunyikan audio untuk room
+      // yang sudah ditinggal).
+      if (chatMode === "manhua" && sameRoom){
         var spkBtn = typing.querySelector(".chat-spk");
         if (spkBtn) spkBtn.click();
       }
       var entry = {role:"assistant", content:reply};
       if (panels && panels.length) entry.panels = panels;
-      history.push(entry);
-      saveHist();
-      updateCopyBtn();
-      scrollLog();
+      if (sameRoom){
+        history.push(entry);
+        saveHist();
+        updateCopyBtn();
+        scrollLog();
+      } else {
+        // Room sudah ditinggal (ganti mode/token di tengah jawaban): jawaban
+        // tetap masuk ke room ASAL, bukan room yang sedang dibuka.
+        var arrR = Array.isArray(histStore[fetchCtx]) ? histStore[fetchCtx].slice() : [];
+        arrR.push(entry);
+        var arrS = arrR.slice(-100);
+        try { if (JSON.stringify(arrS).length > 3500000) arrS = stripHistImages(arrS); } catch(e){}
+        histStore[fetchCtx] = arrS;
+        lsWrite(LS_HIST, histStore);
+      }
       // Token Saya: saldo berkurang setelah chat — perbarui bila panel sedang terbuka.
       if (typeof loadTokenBalance === "function"){
         var tm = document.getElementById("tokenModal");
@@ -3210,7 +3274,7 @@ log.addEventListener("click", function(e){
           "Authorization": "Bearer " + currentKey(),
           "X-Arkael-DID": getDid()
         },
-        body: JSON.stringify({ model: MODEL, messages: buildSendMessages(), trade: tradeMode, mode: chatMode, stream: useStream }),
+        body: JSON.stringify({ model: reqModel, messages: buildSendMessages(), trade: tradeMode, mode: chatMode, stream: useStream }),
         signal: ctl.signal
       })
       .then(function(res){
@@ -3268,14 +3332,23 @@ log.addEventListener("click", function(e){
       });
     }
 
-    attempt(0, true).catch(function(err){
+    // Lanjutan (resume) memakai non-stream: satu jawaban lengkap, supaya
+    // tidak ada lagi stream yang bisa mati di tengah jalan saat user kembali.
+    attempt(0, resume ? false : true).catch(function(err){
+      clearPending();
       if (ctl.signal.aborted || (err && err.name === "AbortError")){
         // Dibatalkan user: hapus bubble thinking, tanpa pesan error.
         // Pesan user tetap di riwayat; hanya jawaban AI yang dibatalkan.
         if (typing && typing.parentNode) typing.parentNode.removeChild(typing);
         return;
       }
-      if (popUserOnError){ history.pop(); saveHist(); updateCopyBtn(); }
+      if (popUserOnError){
+        // Hapus pertanyaan yang gagal — dari room request ini (bisa beda
+        // dengan room yang sedang dibuka bila user pindah di tengah jalan).
+        if (curCtx === fetchCtx){ if (history.length && history[history.length-1].role === "user"){ history.pop(); saveHist(); } }
+        else { var arrE = histStore[fetchCtx]; if (Array.isArray(arrE) && arrE.length && arrE[arrE.length-1].role === "user"){ arrE.pop(); histStore[fetchCtx] = arrE; lsWrite(LS_HIST, histStore); } }
+        updateCopyBtn();
+      }
       var msg;
       if (err && err.status === 429){
         msg = t("err429");
@@ -3302,6 +3375,25 @@ log.addEventListener("click", function(e){
       scrollLog();
     })
     .finally(function(){ setBusy(false); curFetchCtl = null; curTypingEl = null; });
+  }
+
+  // --- Lanjutkan jawaban yang ditinggal: bila ada "pending" untuk room ini
+  // (stream mati karena user keluar browser), minta jawaban lengkapnya
+  // lewat non-stream lalu tampilkan utuh. Dipanggil saat load, saat tab
+  // kembali terlihat, saat kembali dari bfcache, dan saat masuk ke room
+  // yang punya pending. Tidak jalan bila sedang ada request berjalan.
+  function resumePending(){
+    if (busy) return false;
+    var p = readPending();
+    if (!p) return false;
+    if (Date.now() - (p.ts || 0) > PENDING_TTL){ clearPending(); return false; }
+    if (p.ctx !== curCtx) return false;
+    if (!history.length || history[history.length-1].role !== "user"){ clearPending(); return false; }
+    showChatLog();
+    var typing = addMsg("ai", "");
+    scrollLog(true);
+    doFetch(typing, false, p);
+    return true;
   }
 
   sendBtn.addEventListener("click", send);
@@ -4054,6 +4146,13 @@ log.addEventListener("click", function(e){
   });
   applyTheme(document.documentElement.getAttribute("data-theme") || "neon");
   applyLang(LANG);
+  // Init selesai. Bila ada jawaban yang ditinggal (stream mati saat user
+  // keluar browser), lanjutkan otomatis begitu halaman kembali dibuka.
+  // HARUS di sini (setelah applyLang): applyLang memanggil renderLog()
+  // yang menghapus bubble typing — resume sebelum ini akan selesai ke
+  // bubble yang sudah lepas dari DOM (jawaban tidak terlihat).
+  initDone = true;
+  resumePending();
 })();
 </script>
 </body>
