@@ -2712,7 +2712,7 @@ System.out.println(res.body());</div>
     if (!tb){ tb = document.createElement("div"); tb.className = "msg-tools"; msgEl.appendChild(tb); }
     return tb;
   }
-  function addToolbar(msgEl, text){
+  function addToolbar(msgEl, text, question){
     if (!msgEl || msgEl.querySelector(".msg-tools")) return;
     var tb = ensureToolbar(msgEl);
     var cb = document.createElement("button");
@@ -2732,7 +2732,7 @@ System.out.println(res.body());</div>
         var zb = document.createElement("button");
         zb.type = "button"; zb.className = "tool-btn";
         zb.innerHTML = IC_DL + "<span>" + t("codeDownloadZip") + "</span>";
-        zb.addEventListener("click", function(){ downloadZip(text); });
+        zb.addEventListener("click", function(){ downloadZip(text, question); });
         tb.appendChild(zb);
       }
     }
@@ -2768,9 +2768,15 @@ System.out.println(res.body());</div>
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
   function zipNameFromLine(line){
-    var m = String(line || "").match(/`([^`\n]{1,120})`/);
-    if (!m) return "";
-    var name = m[1].trim();
+    var s = String(line || "").trim();
+    var m = s.match(/`([^`\n]{1,120})`/);
+    var name = m ? m[1].trim() : "";
+    if (!name){
+      // Heading polos di atas blok kode, sesuai instruksi prompt ke AI
+      // (contoh: ### module.prop) — tanpa backtick.
+      var h = s.match(/^#{1,6}\s+([^\s`]+)\s*$/);
+      if (h) name = h[1].trim();
+    }
     if (!name || /\s/.test(name) || /^https?:/i.test(name)) return "";
     if (name.indexOf(".") < 0 && name.indexOf("/") < 0) return "";
     return name.replace(/^\.\//, "");
@@ -2799,7 +2805,33 @@ System.out.println(res.body());</div>
     }
     return files;
   }
-  function downloadZip(text){
+  // Nama file ZIP: dari nama modul di module.prop (mis. name=Universal
+  // Cache Cleaner -> arkael-universal-cache-cleaner.zip), kalau tidak ada
+  // dari pertanyaan user (buang kata umum), terakhir arkael-code.zip.
+  function zipSlug(s){
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 50).replace(/-$/g, "");
+  }
+  function zipFileName(files, question){
+    var isModule = false, name = "";
+    for (var i = 0; i < files.length; i++){
+      if (files[i].name === "module.prop"){
+        isModule = true;
+        var m = String(files[i].data || "").match(/^name\s*=\s*(.+)$/m) || String(files[i].data || "").match(/^id\s*=\s*(.+)$/m);
+        if (m){ name = zipSlug(m[1]); break; }
+      }
+    }
+    if (!name){
+      // Fallback: kata-kata penting dari pertanyaan user (tujuan dia).
+      var stop = {bikin:1,bikinin:1,buatin:1,buatkan:1,buat:1,tolong:1,dong:1,ya:1,module:1,modul:1,magisk:1,android:1,root:1,app:1,aplikasi:1,program:1,kode:1,code:1,script:1,yang:1,dan:1,untuk:1,dari:1,di:1,ke:1,pada:1,dalam:1,oleh:1,sebagai:1,saya:1,aku:1,minta:1,mohon:1,bisa:1,nggak:1,gak:1,ga:1,nih:1,ini:1,itu:1,apa:1,bagaimana:1,cara:1,contoh:1,sebuah:1,suatu:1,dengan:1,secara:1,agar:1,supaya:1,adalah:1,sudah:1,telah:1,lagi:1,juga:1,atau:1,tapi:1,tetapi:1,karena:1,sebab:1,setelah:1,sebelum:1,tanpa:1,tentang:1,bagi:1,kepada:1,tidak:1,bukan:1,jangan:1,oke:1,ok:1,hai:1,halo:1,kak:1,bang:1,mas:1,bro:1,gan:1,kalau:1,jika:1,bila:1,saat:1,ketika:1,lalu:1,kemudian:1,terus:1,biar:1,sampai:1,hingga:1,lewat:1,melalui:1,akan:1,sedang:1,masih:1,belum:1,pernah:1,selalu:1,sering:1,ada:1};
+      var words = String(question || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/)
+        .filter(function(w){ return w.length > 1 && !stop[w]; }).slice(0, 5);
+      if (words.length) name = words.join("-");
+    }
+    if (!name) return "arkael-code.zip";
+    if (isModule && name.indexOf("arkael") !== 0) name = "arkael-" + name;
+    return name + ".zip";
+  }
+  function downloadZip(text, question){
     try{
       var files = zipFilesFromText(text);
       if (!files.length) return;
@@ -2855,7 +2887,7 @@ System.out.println(res.body());</div>
       var blob = new Blob(parts.concat(central, [eocd.buffer]), {type: "application/zip"});
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
-      a.href = url; a.download = "arkael-code.zip";
+      a.href = url; a.download = zipFileName(files, question);
       document.body.appendChild(a); a.click();
       setTimeout(function(){ try{ document.body.removeChild(a); }catch(e){} URL.revokeObjectURL(url); }, 500);
     }catch(e){ /* abaikan: unduhan gagal diam-diam */ }
@@ -3268,6 +3300,10 @@ log.addEventListener("click", function(e){
     // jawaban (bukan ke room yang sedang dibuka).
     var fetchCtx = curCtx, fetchMode = chatMode;
     var reqModel = (resume && resume.model) || MODEL;
+    // Pertanyaan user yang memicu request ini — dipakai menamai file ZIP
+    // (fallback kalau jawaban tidak membawa module.prop).
+    var fetchQuestion = "";
+    for (var qi = history.length - 1; qi >= 0; qi--) if (history[qi] && history[qi].role === "user"){ fetchQuestion = history[qi].content || ""; break; }
     // Watchdog stream (hanya untuk request streaming; resume non-stream
     // tidak diawasi — itu sendiri jalur pemulihan). Kalau tidak ada data
     // masuk terlalu lama, stream dianggap mati lalu dilanjutkan otomatis.
@@ -3412,7 +3448,7 @@ log.addEventListener("click", function(e){
         if (nextEp && nextEp.url){ nextEpisode = nextEp; appendNextEpBtn(typing, nextEp); }
         else nextEpisode = null;
       }
-      addToolbar(typing, reply);
+      addToolbar(typing, reply, fetchQuestion);
       addListenBtn(typing, reply);
       // Manhua: suara narasi otomatis diputar begitu jawaban selesai
       // (khusus mode manhua saja — mode lain tetap harus tekan Dengarkan).
