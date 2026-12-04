@@ -3258,7 +3258,7 @@ log.addEventListener("click", function(e){
   // -> dengarkan lagi. Mikrofon mati saat AI berbicara (tidak ada gema).
   // Berlaku untuk SEMUA agen (Chat Biasa, Trading, Coding, Makalah, Agama,
   // Manhua, Trending) — pindah agen / ganti token mengakhiri panggilan.
-  var callActive = false, callRecog = null, callSpeaking = false, callListenTimer = null;
+  var callActive = false, callRecog = null, callSpeaking = false, callListenTimer = null, callWatchdog = null, callStartFails = 0;
   function callSetUI(){
     var b = document.getElementById("callBtn");
     if (!b) return;
@@ -3274,6 +3274,14 @@ log.addEventListener("click", function(e){
     stopVoice();
     callSetUI();
     callListen();
+    // Pengawas: panggilan tidak boleh mati diam-diam (start() gagal, event
+    // hilang, dsb.) — kalau tidak ada yang berjalan, dengarkan lagi.
+    if (callWatchdog) clearInterval(callWatchdog);
+    callWatchdog = setInterval(function(){
+      if (!callActive) return;
+      if (callSpeaking || busy || callRecog || callListenTimer) return;
+      callListen();
+    }, 2000);
   }
   function callEnd(){
     if (!callActive) return;
@@ -3281,6 +3289,7 @@ log.addEventListener("click", function(e){
     try { if (callRecog) callRecog.stop(); } catch(e){}
     callRecog = null;
     if (callListenTimer){ clearTimeout(callListenTimer); callListenTimer = null; }
+    if (callWatchdog){ clearInterval(callWatchdog); callWatchdog = null; }
     callSpeechQ = []; callSpeechBusy = false; callSpeechDone = false; callStreamSpoke = false; callSpokenUpTo = 0;
     stopVoice();
     callSetUI();
@@ -3310,6 +3319,7 @@ log.addEventListener("click", function(e){
         callRecog = null;
         if (!callActive || callSpeaking || busy) return;
         // Berhenti tanpa hasil (user diam) -> dengarkan lagi.
+        if (callListenTimer) return;
         callListenTimer = setTimeout(function(){ callListenTimer = null; callListen(); }, 600);
       };
       r.onerror = function(ev){
@@ -3318,10 +3328,21 @@ log.addEventListener("click", function(e){
         var err = (ev && ev.error) || "";
         if (err === "not-allowed" || err === "service-not-allowed"){ callEnd(); showAttErr(t("callMicDenied")); return; }
         // no-speech / network / aborted: coba lagi.
+        if (callListenTimer) return;
         callListenTimer = setTimeout(function(){ callListenTimer = null; callListen(); }, 800);
       };
       r.start();
-    }catch(e){ callRecog = null; if (callActive) callEnd(); }
+      callStartFails = 0;
+    }catch(e){
+      // start() bisa lempar di HP (layanan suara sibuk sesaat) — JANGAN
+      // matikan panggilan; coba lagi. Hanya berhenti bila gagal terus.
+      callRecog = null;
+      if (!callActive) return;
+      callStartFails++;
+      if (callStartFails > 5){ callEnd(); showAttErr(t("callMicDenied")); return; }
+      if (callListenTimer) return;
+      callListenTimer = setTimeout(function(){ callListenTimer = null; callListen(); }, 1000);
+    }
   }
   function callSpeak(text){
     if (!callActive) return;
@@ -3357,9 +3378,10 @@ log.addEventListener("click", function(e){
     if (!chunk){
       if (callSpeechDone){
         callSpeechDone = false; callSpeaking = false; callSetUI();
-        // Tunda sedikit: finalizeReply masih jalan sebelum .finally
-        // (busy masih true) — callListen menolak bila busy.
-        if (callActive) setTimeout(function(){ if (callActive) callListen(); }, 300);
+        // Tunda: finalizeReply masih jalan sebelum .finally (busy masih
+        // true) — callListen menolak bila busy; jeda 600 ms juga memberi
+        // sesi audio HP waktu lepas sebelum mikrofon dinyalakan lagi.
+        if (callActive && !callListenTimer) callListenTimer = setTimeout(function(){ callListenTimer = null; if (callActive) callListen(); }, 600);
       }
       return;
     }
@@ -3518,7 +3540,9 @@ log.addEventListener("click", function(e){
     var streamedAny = !!((resume && resume.partial)); // resume: teks parsial sudah tampil sebelumnya
     var streamText = (resume && resume.partial) || "", streamPanels = null, streamNext; // streamNext: undefined = event nextEpisode belum diterima
     // Mode telepon: reset antrean bicara untuk request ini (jawaban baru).
-    callSpokenUpTo = 0; callSpeechQ = []; callSpeechBusy = false; callStreamSpoke = false; callSpeechDone = false;
+    // callSpeaking juga direset: send() sudah mematikan suara lama, jadi
+    // status "AI berbicara" dari jawaban sebelumnya tidak boleh tersangkut.
+    callSpokenUpTo = 0; callSpeechQ = []; callSpeechBusy = false; callStreamSpoke = false; callSpeechDone = false; callSpeaking = false;
     // Simpan "pending" (room + model + teks parsial) supaya jawaban bisa
     // dilanjutkan otomatis bila user keluar browser di tengah stream.
     pendingState = {ctx: fetchCtx, mode: fetchMode, model: reqModel, partial: streamText, ts: Date.now()};
