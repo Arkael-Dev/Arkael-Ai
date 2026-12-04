@@ -2831,10 +2831,64 @@ System.out.println(res.body());</div>
     if (isModule && name.indexOf("arkael") !== 0) name = "arkael-" + name;
     return name + ".zip";
   }
+  // Template resmi installer modul Magisk (module_installer.sh dari repo
+  // Magisk, topjohnwu/Magisk master) — dipakai supaya ZIP modul yang
+  // diunduh langsung bisa di-flash di Magisk Manager / KernelSU.
+  // updater-script harus berisi tepat "#MAGISK".
+  var MAGISK_UPDATE_BINARY = `#!/sbin/sh
+
+#################
+# Initialization
+#################
+
+umask 022
+
+# echo before loading util_functions
+ui_print() { echo "$1"; }
+
+require_new_magisk() {
+  ui_print "*******************************"
+  ui_print " Please install Magisk v20.4+! "
+  ui_print "*******************************"
+  exit 1
+}
+
+#########################
+# Load util_functions.sh
+#########################
+
+OUTFD=$2
+ZIPFILE=$3
+
+mount /data 2>/dev/null
+
+[ -f /data/adb/magisk/util_functions.sh ] || require_new_magisk
+. /data/adb/magisk/util_functions.sh
+[ $MAGISK_VER_CODE -lt 20400 ] && require_new_magisk
+
+install_module
+exit 0
+`;
+  var MAGISK_UPDATER_SCRIPT = "#MAGISK\n";
   function downloadZip(text, question){
     try{
       var files = zipFilesFromText(text);
       if (!files.length) return;
+      // Modul Magisk: pastikan ZIP bisa di-flash seperti modul pada umumnya
+      // (contoh: Tricky Addon) — lengkapi META-INF dengan installer resmi
+      // Magisk. Bila AI menulis versinya sendiri, ganti dengan yang resmi.
+      var hasModuleProp = false, hasUpdateBinary = false, hasUpdaterScript = false;
+      files.forEach(function(f){
+        if (f.name === "module.prop") hasModuleProp = true;
+        if (f.name === "META-INF/com/google/android/update-binary") hasUpdateBinary = true;
+        if (f.name === "META-INF/com/google/android/updater-script") hasUpdaterScript = true;
+      });
+      if (hasModuleProp){
+        if (!hasUpdateBinary) files.push({name: "META-INF/com/google/android/update-binary", data: MAGISK_UPDATE_BINARY});
+        else files.forEach(function(f){ if (f.name === "META-INF/com/google/android/update-binary") f.data = MAGISK_UPDATE_BINARY; });
+        if (!hasUpdaterScript) files.push({name: "META-INF/com/google/android/updater-script", data: MAGISK_UPDATER_SCRIPT});
+        else files.forEach(function(f){ if (f.name === "META-INF/com/google/android/updater-script") f.data = MAGISK_UPDATER_SCRIPT; });
+      }
       var enc = new TextEncoder();
       var parts = [], central = [], offset = 0;
       files.forEach(function(f){
