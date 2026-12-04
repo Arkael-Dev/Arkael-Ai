@@ -2793,17 +2793,37 @@ System.out.println(res.body());</div>
     if (kd) kd.style.display = k ? "" : "none";
     updateKeyStatus();
   }
+  function saveKeyInput(){
+    try { localStorage.setItem(LS_KEY, keyInput.value.trim()); } catch(e){}
+  }
+  function restoreKeyIfCleared(){
+    // Chrome Android kadang mengosongkan field password saat load /
+    // bfcache (autofill) — bila kunci tersimpan masih ada, pulihkan ke
+    // field supaya token tidak hilang setelah refresh.
+    try {
+      var s = localStorage.getItem(LS_KEY);
+      if (s && !keyInput.value){
+        keyInput.value = s;
+        refreshMode();
+        if (typeof tmRender === "function") tmRender();
+      }
+    } catch(e){}
+  }
   try {
     var saved = localStorage.getItem(LS_KEY);
     if (saved) keyInput.value = saved;
   } catch(e){}
   keyInput.addEventListener("input", function(){
-    try { localStorage.setItem(LS_KEY, keyInput.value.trim()); } catch(e){}
+    // Jangan timpa kunci tersimpan dengan string kosong: pengosongan
+    // field oleh browser (autofill/bfcache) juga memicu event input.
+    // Pengosongan sengaja oleh user tetap tersimpan lewat event change.
+    if (keyInput.value.trim()) saveKeyInput();
     refreshMode();
   });
   refreshMode();
   // Ganti kunci = ganti konteks obrolan (riwayat per mode + per kunci)
   keyInput.addEventListener("change", function(){
+    saveKeyInput();
     callEnd(); // ganti token: akhiri panggilan (room berubah)
     archiveCurrent(prevKeyId); // ganti token: arsipkan dulu ke token LAMA (nilai input sudah token baru)
     saveHist();
@@ -2814,6 +2834,11 @@ System.out.println(res.body());</div>
     refreshMode();
     if (typeof tmRender === "function") tmRender(); // Monitor Trading: gating ikut kunci
   });
+  // Pulihkan kunci bila field dikosongkan browser setelah halaman tampil.
+  window.addEventListener("pageshow", restoreKeyIfCleared);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) restoreKeyIfCleared(); });
+  keyInput.addEventListener("focus", restoreKeyIfCleared);
+  setTimeout(restoreKeyIfCleared, 1000);
   // Migrasi simpanan lama: kunci lama keyId saja (campuran semua agen)
   // dipecah per agen jadi kunci baru "mode:keyId" sesuai mode tiap item
   // (item tanpa mode / mode tidak dikenal dianggap "chat"). Kunci lama
@@ -4620,6 +4645,7 @@ log.addEventListener("click", function(e){
     if (tg) tg.textContent = keyInput.type === "text" ? t("keyHide") : t("keyShow");
   }
   function openKeyModal(){
+    restoreKeyIfCleared();
     updateKeyStatus(); syncKeyToggle(); syncRouterInputs();
     document.getElementById("keyModal").classList.add("open");
     document.getElementById("keyBackdrop").classList.add("open");
