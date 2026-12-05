@@ -1254,6 +1254,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
           <span class="voice-sw" role="group" aria-label="Suara / Voice">
           <button type="button" data-voice="ardi" class="active" data-i18n-title="voiceArdi" title="Ardi (cowok)">Ardi</button>
           <button type="button" data-voice="gadis" data-i18n-title="voiceGadis" title="Gadis (cewek)">Gadis</button>
+          <button type="button" data-voice="custom" id="voiceCustomBtn" style="display:none" title="Suara kustom (developer)">Kustom</button>
         </span>
           <span class="voice-lbl" data-i18n="speedLabel">Kecepatan:</span>
           <span class="voice-sw speed-sw" role="group" aria-label="Kecepatan suara / Voice speed">
@@ -2048,6 +2049,7 @@ System.out.println(res.body());</div>
     <button class="icon-btn" id="tokenClose" type="button" data-i18n-aria="closeTitle" data-i18n-title="closeTitle" title="Tutup" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div id="tokenBody"></div>
+  <div id="devVoiceBox" style="display:none"></div>
   <div class="tok-actions">
     <button class="mini-btn" id="tokenRefresh" type="button" data-i18n="tokRefresh">Perbarui</button>
     <a class="mini-btn tok-buy" href="#paket" id="tokenBuyLink" data-i18n="tokBuy">Lihat Paket</a>
@@ -3040,7 +3042,7 @@ System.out.println(res.body());</div>
   // POST /api/tts di origin yang sama (vhost arkaelai.us.ci meneruskan ke handler Clipper).
   var LS_VOICE = "arkael-ai-voice";
   var VOICE = "ardi";
-  try { var __v0 = localStorage.getItem(LS_VOICE); if (__v0 === "ardi" || __v0 === "gadis") VOICE = __v0; } catch(e){}
+  try { var __v0 = localStorage.getItem(LS_VOICE); if (__v0 === "ardi" || __v0 === "gadis" || __v0 === "custom") VOICE = __v0; } catch(e){}
   // Kecepatan suara (playbackRate): Lambat 0.7, Sedang 0.85, Normal 1, Cepat 1.25
   var LS_SPEED = "arkael-ai-speed";
   var SPEED = 1;
@@ -5195,6 +5197,110 @@ log.addEventListener("click", function(e){
     document.getElementById("tokenModal").classList.add("open");
     document.getElementById("tokenBackdrop").classList.add("open");
     loadTokenBalance();
+    loadDevVoices();
+  }
+  // --- Suara kustom developer (panel khusus dev di Token Saya) ---
+  // HANYA tampil bila /api/me bilang dev:true. Pengguna biasa tidak pernah
+  // melihat panel ini (dan endpoint /api/dev/voice/* menolak non-dev 403).
+  // Panel ini sengaja berbahasa Indonesia saja (alat debugging developer).
+  var devVoiceData = null;
+  function devVoiceFmt(dur){
+    var s = Math.round(Number(dur) || 0);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function devVoiceEsc(s){
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function renderDevVoices(d){
+    var box = document.getElementById("devVoiceBox");
+    if (!box) return;
+    devVoiceData = d;
+    var cb = document.getElementById("voiceCustomBtn");
+    if (cb) cb.style.display = (d && d.voices && d.voices.length) ? "" : "none";
+    var h = '<div class="dev-voice" style="margin-top:14px;border-top:1px solid var(--line,#333);padding-top:12px">';
+    h += '<div style="font-weight:700;margin-bottom:4px">Suara kustom (developer)</div>';
+    h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Upload MP3 atau tempel link YouTube — AI bicara dengan suara itu di Nelpon &amp; Dengarkan. Hanya developer yang bisa kirim.</p>';
+    h += '<p style="margin:0 0 8px;font-size:13px">Kunci Fish Audio: <b>' + (d.fishConfigured ? 'terpasang' : 'BELUM diisi — cloning belum jalan, TTS custom fallback ke Ardi/Gadis') + '</b></p>';
+    var actName = d.activeId;
+    (d.voices || []).forEach(function(v){ if (v.id === d.activeId) actName = v.name; });
+    h += '<p style="margin:0 0 8px;font-size:13px">Suara aktif: <b>' + (d.activeId ? devVoiceEsc(actName) : 'bawaan (Ardi/Gadis)') + '</b></p>';
+    if (!d.voices || !d.voices.length){
+      h += '<p style="margin:0 0 8px;font-size:13px;opacity:.75">Belum ada suara. Upload di bawah.</p>';
+    } else {
+      h += '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">';
+      d.voices.forEach(function(v){
+        var fish = v.fishVoiceId ? 'Fish: siap' : (v.fishState === 'no-key' ? 'Fish: butuh kunci' : 'Fish: ' + devVoiceEsc(v.fishState || ''));
+        h += '<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px">'
+          + '<div style="flex:1;min-width:0"><b>' + devVoiceEsc(v.name) + '</b> <span style="opacity:.7;font-size:12px">' + devVoiceFmt(v.duration) + ' · ' + devVoiceEsc(v.source) + (v.trimmed ? ' · dipotong 60 dtk' : '') + '<br>' + fish + '</span></div>'
+          + (d.activeId === v.id ? '<span style="font-size:12px;opacity:.8">Aktif</span>' : '<button type="button" class="mini-btn" data-dv-select="' + devVoiceEsc(v.id) + '">Pilih</button>')
+          + '<button type="button" class="mini-btn" data-dv-del="' + devVoiceEsc(v.id) + '">Hapus</button></div>';
+      });
+      h += '</div>';
+      h += '<button type="button" class="mini-btn" id="dvUseBuiltin">Kembali ke bawaan (Ardi/Gadis)</button>';
+    }
+    h += '<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">'
+      + '<input id="dvName" type="text" placeholder="Nama suara (mis. Gadis Manis)" maxlength="60" style="padding:8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit">'
+      + '<input id="dvFile" type="file" accept="audio/*" style="font-size:13px">'
+      + '<input id="dvYt" type="text" placeholder="atau tempel link YouTube (youtube.com / youtu.be)" style="padding:8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit">'
+      + '<button type="button" class="mini-btn" id="dvUpload">Upload suara</button>'
+      + '<div id="dvStatus" style="font-size:13px;opacity:.85"></div></div></div>';
+    box.innerHTML = h;
+    box.querySelectorAll("[data-dv-select]").forEach(function(b){
+      b.addEventListener("click", function(){
+        fetch("/api/dev/voice/select", {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id: b.getAttribute("data-dv-select")})})
+          .then(function(r){ return r.json(); }).then(function(j){
+            if (j && j.ok){ VOICE = "custom"; try { localStorage.setItem(LS_VOICE, "custom"); } catch(e){} refreshVoiceBtns(); loadDevVoices(); }
+            else { var s = document.getElementById("dvStatus"); if (s) s.textContent = (j && j.error) || "Gagal memilih suara."; }
+          }).catch(function(){ var s = document.getElementById("dvStatus"); if (s) s.textContent = "Gagal memilih suara."; });
+      });
+    });
+    box.querySelectorAll("[data-dv-del]").forEach(function(b){
+      b.addEventListener("click", function(){
+        if (!confirm("Hapus suara ini?")) return;
+        fetch("/api/dev/voice/" + encodeURIComponent(b.getAttribute("data-dv-del")), {method:"DELETE", credentials:"include"})
+          .then(function(){ loadDevVoices(); }).catch(function(){ loadDevVoices(); });
+      });
+    });
+    var ub = document.getElementById("dvUseBuiltin");
+    if (ub) ub.addEventListener("click", function(){
+      fetch("/api/dev/voice/select", {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id: null})})
+        .then(function(){ VOICE = "ardi"; try { localStorage.setItem(LS_VOICE, "ardi"); } catch(e){} refreshVoiceBtns(); loadDevVoices(); });
+    });
+    var up = document.getElementById("dvUpload");
+    if (up) up.addEventListener("click", function(){
+      var st = document.getElementById("dvStatus"); if (st) st.textContent = "Mengunggah...";
+      var name = (document.getElementById("dvName") || {}).value || "";
+      var yt = ((document.getElementById("dvYt") || {}).value || "").trim();
+      var file = (document.getElementById("dvFile") || {}).files;
+      if (yt){
+        fetch("/api/dev/voice/upload", {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({youtubeUrl: yt, name: name})})
+          .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+          .then(function(x){ if (st) st.textContent = x.ok ? ("Tersimpan: " + (x.j.voice ? x.j.voice.name : "") + (x.j.voice && x.j.voice.trimmed ? " (dipotong 60 dtk)" : "")) : ("Gagal: " + ((x.j && x.j.error) || "HTTP error")); if (x.ok) loadDevVoices(); })
+          .catch(function(){ if (st) st.textContent = "Gagal mengunggah."; });
+        return;
+      }
+      if (!file || !file.length){ if (st) st.textContent = "Pilih file audio dulu, atau isi link YouTube."; return; }
+      var f = file[0];
+      fetch("/api/dev/voice/upload?name=" + encodeURIComponent(name || f.name), {method:"POST", credentials:"include", headers:{"Content-Type": f.type || "audio/mpeg"}, body: f})
+        .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+        .then(function(x){ if (st) st.textContent = x.ok ? ("Tersimpan: " + (x.j.voice ? x.j.voice.name : "") + (x.j.voice && x.j.voice.trimmed ? " (dipotong 60 dtk)" : "")) : ("Gagal: " + ((x.j && x.j.error) || "HTTP error")); if (x.ok) loadDevVoices(); })
+        .catch(function(){ if (st) st.textContent = "Gagal mengunggah."; });
+    });
+  }
+  function loadDevVoices(){
+    var box = document.getElementById("devVoiceBox");
+    if (!box) return;
+    fetch("/api/me", {credentials:"include"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(me){
+        if (!me || !me.dev){ box.style.display = "none"; box.innerHTML = ""; var cb = document.getElementById("voiceCustomBtn"); if (cb) cb.style.display = "none"; return; }
+        box.style.display = "";
+        fetch("/api/dev/voices", {credentials:"include"})
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){ if (d) renderDevVoices(d); else { box.innerHTML = "<p style='font-size:13px;opacity:.75'>Gagal memuat daftar suara.</p>"; } })
+          .catch(function(){ box.innerHTML = "<p style='font-size:13px;opacity:.75'>Gagal memuat daftar suara.</p>"; });
+      })
+      .catch(function(){ box.style.display = "none"; });
   }
   function closeTokenModal(){
     var m = document.getElementById("tokenModal");
