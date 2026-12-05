@@ -2387,6 +2387,8 @@ System.out.println(res.body());</div>
         isDevUser = !!(me && me.dev);
         if (chip) chip.style.display = isDevUser ? "" : "none";
         if (!isDevUser && chatMode === "asmr18") setMode("chat");
+        // Perbarui badge/chip mode (Pro -> Dev) setelah status Dev diketahui.
+        try { if (typeof refreshMode === "function") refreshMode(); } catch(e){}
         // Dev yang me-refresh halaman saat mode asmr18 aktif: pulihkan mode
         // itu setelah status dev terkonfirmasi (setMode menolak asmr18 bila
         // isDevUser masih false saat restore awal).
@@ -2396,7 +2398,7 @@ System.out.println(res.body());</div>
           }catch(e){}
         }
       })
-      .catch(function(){ isDevUser = false; if (chip) chip.style.display = "none"; if (chatMode === "asmr18") setMode("chat"); });
+      .catch(function(){ isDevUser = false; if (chip) chip.style.display = "none"; if (chatMode === "asmr18") setMode("chat"); try { if (typeof refreshMode === "function") refreshMode(); } catch(e){} });
   }
   var chatMode = "chat"; // chat | trading | coding | makalah | agama | gambar | manhua | trending | asmr18 (asmr18 khusus Dev)
   window.chatMode = chatMode; // dipakai snippet diagjs untuk field p ("ai:<mode>")
@@ -2877,7 +2879,7 @@ System.out.println(res.body());</div>
   function refreshMode(){
     var k = effectiveKey();
     if (k && k !== FREE_KEY){
-      modeBadge.textContent = t("modePro");
+      modeBadge.textContent = (typeof isDevUser !== "undefined" && isDevUser) ? "Dev" : t("modePro");
       modeBadge.classList.add("pro");
     } else {
       modeBadge.textContent = t("modeFree");
@@ -2904,7 +2906,7 @@ System.out.println(res.body());</div>
     var k = effectiveKey();
     chip.classList.remove("pro", "custom");
     if (cr){ if (lbl) lbl.textContent = t("routerCustom"); chip.classList.add("custom"); }
-    else if (k && k !== FREE_KEY){ if (lbl) lbl.textContent = t("sideKeyPro"); chip.classList.add("pro"); }
+    else if (k && k !== FREE_KEY){ if (lbl) lbl.textContent = (typeof isDevUser !== "undefined" && isDevUser) ? "Dev" : t("sideKeyPro"); chip.classList.add("pro"); }
     else { if (lbl) lbl.textContent = t("sideKeyFree"); }
   }
   var LS_KEY_BAK = "arkaelai.key.bak";
@@ -5022,7 +5024,7 @@ log.addEventListener("click", function(e){
     if (!st) return;
     var k = effectiveKey();
     st.textContent = (k && k !== FREE_KEY) ? t("keyStatusPro") : t("keyStatusFree");
-    if (sk){ var isPro = !!(k && k !== FREE_KEY); sk.textContent = isPro ? t("sideKeyPro") : t("sideKeyFree"); sk.classList.toggle("pro", isPro); }
+    if (sk){ var isPro = !!(k && k !== FREE_KEY); var isDv = (typeof isDevUser !== "undefined" && isDevUser); sk.textContent = isDv ? "Dev" : (isPro ? t("sideKeyPro") : t("sideKeyFree")); sk.classList.toggle("pro", isPro); }
   }
   function syncKeyToggle(){
     var tg = document.getElementById("keyToggle");
