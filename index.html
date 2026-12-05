@@ -2270,6 +2270,7 @@ System.out.println(res.body());</div>
   function newChat(){
     stopVoice();
     clearPending(); // obrolan baru = jawaban tertinggal ditinggalkan
+    clearAsmrAuto(); asmrAutoCount = 0; asmrAutoOff = false; // room baru = auto-lanjut ASMR nyala lagi
     archiveCurrent();
     history = [];
     nextEpisode = null;
@@ -2422,7 +2423,7 @@ System.out.println(res.body());</div>
     if (m === "asmr18" && !isDevUser) m = "chat";
     if (m === "asmr18" && typeof customRouter === "function" && customRouter()) m = "chat";
     if (chatMode === m) return;
-    clearAsmrAuto(); asmrAutoCount = 0;
+    clearAsmrAuto(); asmrAutoCount = 0; asmrAutoOff = false;
     callEnd(); // pindah agen: akhiri panggilan (mulai lagi di agen baru bila mau)
     stopVoice();
     archiveCurrent(); // obrolan yang ditinggalkan otomatis masuk Obrolan tersimpan
@@ -4243,13 +4244,14 @@ log.addEventListener("click", function(e){
   // mengirim, atau pindah mode. Dibatasi 30 lanjutan otomatis per sesi
   // mode (reset tiap user mengirim pesan / pindah mode) supaya tidak
   // jalan tanpa henti.
-  var asmrAutoTimer = null, asmrAutoCount = 0;
+  var asmrAutoTimer = null, asmrAutoCount = 0, asmrAutoOff = false;
   function clearAsmrAuto(){ if (asmrAutoTimer){ try{ clearTimeout(asmrAutoTimer); }catch(e){} asmrAutoTimer = null; } }
   function scheduleAsmrAuto(){
     clearAsmrAuto();
     if (chatMode !== "asmr18") return;
+    if (asmrAutoOff) return;
     if (asmrAutoCount >= 30) return;
-    asmrAutoTimer = setTimeout(asmrAutoSend, 12000);
+    asmrAutoTimer = setTimeout(asmrAutoSend, 30000);
   }
   function asmrAutoSend(){
     asmrAutoTimer = null;
@@ -4267,6 +4269,9 @@ log.addEventListener("click", function(e){
     doFetch(typing2, true);
   }
   function send(){
+    // User membalas di ASMR: matikan auto-lanjut untuk room ini (AI hanya
+    // menjawab kalau user kirim pesan). Nyala lagi kalau pindah mode/room.
+    if (chatMode === "asmr18") asmrAutoOff = true;
     clearAsmrAuto(); asmrAutoCount = 0;
     if (busy) return;
     var text = input.value.trim();
