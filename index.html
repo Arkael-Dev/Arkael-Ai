@@ -2422,6 +2422,7 @@ System.out.println(res.body());</div>
     if (m === "asmr18" && !isDevUser) m = "chat";
     if (m === "asmr18" && typeof customRouter === "function" && customRouter()) m = "chat";
     if (chatMode === m) return;
+    clearAsmrAuto(); asmrAutoCount = 0;
     callEnd(); // pindah agen: akhiri panggilan (mulai lagi di agen baru bila mau)
     stopVoice();
     archiveCurrent(); // obrolan yang ditinggalkan otomatis masuk Obrolan tersimpan
@@ -4231,7 +4232,38 @@ log.addEventListener("click", function(e){
     })
     .finally(function(){ setBusy(false); curFetchCtl = null; curTypingEl = null; });
   }
+  // --- ASMR 18+ auto-lanjut: AI ngomong sendiri tanpa user mengetik ---
+  // Di mode asmr18, setelah jawaban AI selesai, jadwalkan lanjutan otomatis
+  // (12 dtk). Kalau user diam (tidak mengetik/mengirim) dan masih di mode
+  // asmr18, AI lanjutkan adegannya sendiri. Berhenti bila user mengetik,
+  // mengirim, atau pindah mode. Dibatasi 30 lanjutan otomatis per sesi
+  // mode (reset tiap user mengirim pesan / pindah mode) supaya tidak
+  // jalan tanpa henti.
+  var asmrAutoTimer = null, asmrAutoCount = 0;
+  function clearAsmrAuto(){ if (asmrAutoTimer){ try{ clearTimeout(asmrAutoTimer); }catch(e){} asmrAutoTimer = null; } }
+  function scheduleAsmrAuto(){
+    clearAsmrAuto();
+    if (chatMode !== "asmr18") return;
+    if (asmrAutoCount >= 30) return;
+    asmrAutoTimer = setTimeout(asmrAutoSend, 12000);
+  }
+  function asmrAutoSend(){
+    asmrAutoTimer = null;
+    if (chatMode !== "asmr18") return;
+    if (typeof busy !== "undefined" && busy) return;
+    try{ if (input && input.value && input.value.trim()) return; }catch(e){}
+    if (asmrAutoCount >= 30) return;
+    asmrAutoCount++;
+    // Lanjutan tersembunyi: masuk riwayat supaya AI punya konteks untuk
+    // melanjutkan, tapi TIDAK tampil sebagai bubble user.
+    try{ history.push({role:"user", content:"[Lanjutkan adegannya sendiri — kamu yang memimpin, rayu dia, sentuh dia, desahkan namanya.]"}); saveHist(); }catch(e){}
+    var typing2 = addMsg("ai", "");
+    setTyping(typing2);
+    scrollLog(true);
+    doFetch(typing2, true);
+  }
   function send(){
+    clearAsmrAuto(); asmrAutoCount = 0;
     if (busy) return;
     var text = input.value.trim();
     if (!text && !attachments.length) return;
@@ -4570,6 +4602,10 @@ log.addEventListener("click", function(e){
       // (room asal request — fetchCtx — bukan mode yang sedang dibuka).
       if (fetchCtx && fetchCtx.indexOf("trading:") === 0){
         try { tmCapture(reply); } catch(e){}
+      }
+      // ASMR 18+ auto-lanjut: jadwalkan AI ngomong sendiri bila user diam.
+      if (chatMode === "asmr18" && sameRoom){
+        try{ scheduleAsmrAuto(); }catch(e){}
       }
     }
     function attempt(n, useStream){
