@@ -3161,7 +3161,10 @@ System.out.println(res.body());</div>
     // sebagai kata oleh TTS ("tanda petik", "garis vertikal", dsb.),
     // supaya dialog cerita dibaca seperti percakapan biasa.
     var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/\bpanel\s*\d+\s*[:.\-\u2013\u2014]?\s*/gi, "").replace(/[*_`#>\[\]()"'\u201C\u201D\u2018\u2019|~^=+<>{}\\&]/g, "").replace(/\s+/g, " ").trim();
-    var chunks = splitTts(clean, 2000);
+    // Potongan 700 karakter (bukan 2000) supaya suara pertama cepat keluar
+    // — Fish butuh beberapa detik per potongan, dan potongan pertama yang
+    // besar bikin loading terasa lama. Potongan berikut di-prefetch.
+    var chunks = splitTts(clean, 700);
     if (!chunks.length){ if (btn){ btn.disabled = false; btn.classList.remove("playing"); } var l0 = btn ? btn.querySelector("span") : null; if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } fireDone(); return; }
     var gen = ++spkGen;
     if (btn){ btn.disabled = true; btn.classList.add("playing"); }
@@ -3201,8 +3204,9 @@ System.out.println(res.body());</div>
         a.onended = function(){ URL.revokeObjectURL(url); curAudio = null; playIdx(i + 1); };
         a.onerror = function(){ URL.revokeObjectURL(url); curAudio = null; if (gen === spkGen){ stopVoice(); fireDone(); } };
         if (btn) btn.disabled = false;
-        // Ambil potongan berikutnya selagi yang ini diputar, biar tidak ada jeda.
+        // Ambil 2 potongan berikutnya selagi yang ini diputar, biar tidak ada jeda.
         if (i + 1 < chunks.length) fetchChunk(i + 1);
+        if (i + 2 < chunks.length) fetchChunk(i + 2);
         return a.play();
       })
       .catch(function(){
