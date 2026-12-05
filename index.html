@@ -2377,7 +2377,11 @@ System.out.println(res.body());</div>
   var isDevUser = false;
   function refreshDevMode(){
     var chip = document.getElementById("modeAsmr18");
-    fetch("/api/me", {credentials:"include"})
+    /* Kirim kunci API ke /api/me supaya Dev dikenali dari kunci Dev saja
+       (bukan hanya cookie ac_dev). Sebelumnya pengguna yang hanya menempel
+       kunci Dev c88e tetap dianggap Pro dan chip ASMR 18+ tidak muncul. */
+    var k = (typeof effectiveKey === "function") ? effectiveKey() : "";
+    fetch("/api/me" + (k ? ("?key=" + encodeURIComponent(k)) : ""), {credentials:"include"})
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(me){
         isDevUser = !!(me && me.dev);
@@ -5434,7 +5438,8 @@ log.addEventListener("click", function(e){
   function loadDevVoices(){
     var box = document.getElementById("devVoiceBox");
     if (!box) return;
-    fetch("/api/me", {credentials:"include"})
+    var k2 = (typeof effectiveKey === "function") ? effectiveKey() : "";
+    fetch("/api/me" + (k2 ? ("?key=" + encodeURIComponent(k2)) : ""), {credentials:"include"})
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(me){
         if (!me || !me.dev){ box.style.display = "none"; box.innerHTML = ""; var cb = document.getElementById("voiceCustomBtn"); if (cb) cb.style.display = "none"; return; }
