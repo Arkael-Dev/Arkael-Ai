@@ -3162,10 +3162,10 @@ System.out.println(res.body());</div>
     // sebagai kata oleh TTS ("tanda petik", "garis vertikal", dsb.),
     // supaya dialog cerita dibaca seperti percakapan biasa.
     var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/\bpanel\s*\d+\s*[:.\-\u2013\u2014]?\s*/gi, "").replace(/[*_`#>\[\]()"'\u201C\u201D\u2018\u2019|~^=+<>{}\\&]/g, "").replace(/\s+/g, " ").trim();
-    // Potongan 700 karakter (bukan 2000) supaya suara pertama cepat keluar
+    // Potongan 300 karakter (bukan 700) supaya suara pertama cepat keluar
     // — Fish butuh beberapa detik per potongan, dan potongan pertama yang
     // besar bikin loading terasa lama. Potongan berikut di-prefetch.
-    var chunks = splitTts(clean, 700);
+    var chunks = splitTts(clean, 300);
     if (!chunks.length){ if (btn){ btn.disabled = false; btn.classList.remove("playing"); } var l0 = btn ? btn.querySelector("span") : null; if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } fireDone(); return; }
     var gen = ++spkGen;
     if (btn){ btn.disabled = true; btn.classList.add("playing"); }
