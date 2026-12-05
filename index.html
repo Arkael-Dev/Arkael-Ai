@@ -2953,7 +2953,17 @@ System.out.println(res.body());</div>
     // simpanan — itu edit yang belum diputuskan; mengetik/menempel
     // nilai baru langsung disimpan seperti biasa.
     var v = keyInput.value.trim();
-    if (v && !wasDelete) saveKeyInput();
+    // BUG 5 Des 2026: menempel kunci BARU di atas kunci lama yang diseleksi
+    // ikut memicu beforeinput "delete" (seleksi dihapus) sehingga wasDelete
+    // true dan saveKeyInput() dilewati — kunci baru hanya ada di field,
+    // tidak tersimpan; begitu field direset browser, effectiveKey() jatuh
+    // ke simpanan lama (atau kosong) dan chat menolak kunci walau kuncinya
+    // valid (bukti: /api/me/pro-key + /v1/chat/completions lolos via curl).
+    // Perbaikan: simpan selama ada nilai baru (v tidak kosong), apa pun
+    // asal inputnya. Menghapus sampai kosong tetap tidak menimpa simpanan
+    // karena v kosong -> tidak disimpan; penghapusan sengaja tetap
+    // ditangani event change.
+    if (v) saveKeyInput();
     refreshMode();
   });
   refreshMode();
