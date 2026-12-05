@@ -3175,7 +3175,7 @@ System.out.println(res.body());</div>
       att = att || 0;
       var ctl = null, timer = null;
       try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 30000); } catch(e){}
-      var p = fetch("/api/tts", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunks[idx], voice:VOICE}), signal: ctl ? ctl.signal : undefined})
+      var p = fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunks[idx], voice:VOICE}), signal: ctl ? ctl.signal : undefined})
       .then(function(res){ if (timer) clearTimeout(timer); if (!res.ok){ var e = new Error("tts " + res.status); e.status = res.status; throw e; } return res.blob(); })
       .catch(function(err){
         if (timer) clearTimeout(timer);
