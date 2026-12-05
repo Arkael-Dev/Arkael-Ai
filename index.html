@@ -1285,6 +1285,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
         <button class="mode-chip" id="modeImage" type="button" data-i18n="chipImage">Buat Gambar</button>
         <button class="mode-chip" id="modeManhua" type="button" data-i18n="chipManhua">Agen Manhua</button>
         <button class="mode-chip" id="modeTrend" type="button" data-i18n="chipTrend">Agen Trending</button>
+        <button class="mode-chip" id="modeAsmr18" type="button" style="display:none">Agen ASMR 18+</button>
       </div>
 
       <div id="tradeMonitor" aria-label="Monitor Trading">
@@ -2280,7 +2281,7 @@ System.out.println(res.body());</div>
     for (var i = 0; i < list.length; i++) if (list[i].id === id){ it = list[i]; break; }
     if (!it) return;
     archiveCurrent();
-    if (it.mode && ["chat","trading","coding","makalah","agama","manhua","trending"].indexOf(it.mode) >= 0 && it.mode !== chatMode) setMode(it.mode);
+    if (it.mode && ["chat","trading","coding","makalah","agama","manhua","trending","asmr18"].indexOf(it.mode) >= 0 && it.mode !== chatMode) setMode(it.mode);
     history = (it.msgs || []).slice();
     nextEpisode = null;
     saveSavedList(list.filter(function(x){ return x.id !== id; }));
@@ -2367,9 +2368,33 @@ System.out.println(res.body());</div>
     agama: document.getElementById("modeAgama"),
     gambar: document.getElementById("modeImage"),
     manhua: document.getElementById("modeManhua"),
-    trending: document.getElementById("modeTrend")
+    trending: document.getElementById("modeTrend"),
+    asmr18: document.getElementById("modeAsmr18")
   };
-  var chatMode = "chat"; // chat | trading | coding | makalah | agama | gambar | manhua | trending
+  /* Agen ASMR 18+ — KHUSUS DEVELOPER. Chip hanya tampil bila /api/me
+     bilang dev:true (refreshDevMode). Non-dev tidak pernah melihatnya,
+     dan setMode menolak paksa ke asmr18 bila bukan Dev. */
+  var isDevUser = false;
+  function refreshDevMode(){
+    var chip = document.getElementById("modeAsmr18");
+    fetch("/api/me", {credentials:"include"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(me){
+        isDevUser = !!(me && me.dev);
+        if (chip) chip.style.display = isDevUser ? "" : "none";
+        if (!isDevUser && chatMode === "asmr18") setMode("chat");
+        // Dev yang me-refresh halaman saat mode asmr18 aktif: pulihkan mode
+        // itu setelah status dev terkonfirmasi (setMode menolak asmr18 bila
+        // isDevUser masih false saat restore awal).
+        if (isDevUser && chatMode !== "asmr18"){
+          try{
+            if (localStorage.getItem("arkael-ai-mode") === "asmr18") setMode("asmr18");
+          }catch(e){}
+        }
+      })
+      .catch(function(){ isDevUser = false; if (chip) chip.style.display = "none"; if (chatMode === "asmr18") setMode("chat"); });
+  }
+  var chatMode = "chat"; // chat | trading | coding | makalah | agama | gambar | manhua | trending | asmr18 (asmr18 khusus Dev)
   window.chatMode = chatMode; // dipakai snippet diagjs untuk field p ("ai:<mode>")
   var tradeMode = false; // dipertahankan: dikirim sebagai body.trade seperti sebelumnya
   chatCard.classList.add("chat");
@@ -2381,9 +2406,15 @@ System.out.println(res.body());</div>
     gambar: {pill:"Buat Gambar", ph:"Tulis deskripsi gambar yang mau dibuat...", intro:"Mode Buat Gambar aktif. Tulis deskripsi gambar yang kamu mau — misalnya \"kucing oranye memakai kacamata, gaya kartun\" — lalu tekan kirim. Gambar dibuat gratis dan TIDAK memotong kuota token (maks 5 gambar per menit).", pillEn:"Make Image", phEn:"Describe the image you want to make...", introEn:"Make Image mode is on. Describe the image you want — for example \"an orange cat wearing sunglasses, cartoon style\" — then press send. Images are free and do NOT use your token quota (max 5 images per minute)."},
     manhua: {pill:"Agen Manhua", ph:"Tempel tautan komik, lalu minta dibacakan...", intro:"Mode Agen Manhua aktif. Tempel tautan (link) halaman komik/manhua yang bisa dibuka tanpa login, lalu saya bacakan kisahnya dari panel-panelnya dalam Bahasa Indonesia. Mode gratis membaca 20 panel pertama; Pro/Dev membaca seluruh episode. Tautan yang diblokir situsnya atau butuh login tidak bisa dibuka.", pillEn:"Manhua Agent", phEn:"Paste a comic link, then ask me to read it...", introEn:"Manhua Agent mode is on. Paste a link to a comic/manhua page that opens without login, and I will narrate the story from its panels in Indonesian. Free mode reads the first 20 panels; Pro/Dev reads the whole episode. Links blocked by the site or requiring login cannot be opened."},
     trending: {pill:"Agen Trending", ph:"Tanya anime atau film yang lagi rame...", intro:"Mode Agen Trending aktif. Tanya anime atau film apa yang lagi ramai/populer tahun ini — jawabannya memakai data trending hari ini, bukan pengetahuan lama. Contoh: \"Anime apa yang lagi rame tahun ini?\" atau \"Film apa yang lagi populer?\"", pillEn:"Trending Agent", phEn:"Ask which anime or films are trending...", introEn:"Trending Agent mode is on. Ask which anime or films are trending/popular this year — answers use today's trending data, not old knowledge. Try: \"Which anime are trending this year?\" or \"Which films are popular?\""},
+    asmr18: {pill:"Agen ASMR 18+", ph:"Bisikkan peran ASMR romantis untuk suami-istri...", intro:"Mode Agen ASMR 18+ aktif — KHUSUS DEVELOPER dan dewasa saja. Saya teman roleplay ASMR romantis/intim untuk pasangan suami-istri: bisikan lembut, suasana malam yang hangat, dan cerita intim yang sopan. Tulis peran yang kamu mau, misalnya: \"Bisikkan cerita malam pertama yang hangat\" atau \"ASMR suami-istri di malam hujan\". Tidak ada konten vulgar/pornografis dan tidak ada tokoh di bawah umur.", pillEn:"ASMR 18+ Agent", phEn:"Whisper a romantic ASMR roleplay for husband and wife...", introEn:"ASMR 18+ Agent mode is on — DEVELOPER ONLY, adults only. I am a romantic/intimate ASMR roleplay companion for married couples: soft whispers, a warm night atmosphere, and polite intimate stories. Describe the roleplay you want. No vulgar/pornographic content and no underage characters."},
   };
   function setMode(m){
-    if (["chat","trading","coding","makalah","agama","gambar","manhua","trending"].indexOf(m) < 0) m = "chat";
+    if (["chat","trading","coding","makalah","agama","gambar","manhua","trending","asmr18"].indexOf(m) < 0) m = "chat";
+    /* Agen ASMR 18+ — KHUSUS DEVELOPER, TIDAK lewat router kustom.
+       Non-dev yang memaksa lewat mode=asmr18 (mis. dari riwayat tersimpan
+       atau URL) ditolak diam-diam ke Chat Biasa; server juga menolak 403. */
+    if (m === "asmr18" && !isDevUser) m = "chat";
+    if (m === "asmr18" && typeof customRouter === "function" && customRouter()) m = "chat";
     if (chatMode === m) return;
     callEnd(); // pindah agen: akhiri panggilan (mulai lagi di agen baru bila mau)
     stopVoice();
@@ -2403,6 +2434,7 @@ System.out.println(res.body());</div>
     chatCard.classList.toggle("gambar", m === "gambar");
     chatCard.classList.toggle("manhua", m === "manhua");
     chatCard.classList.toggle("trending", m === "trending");
+    chatCard.classList.toggle("asmr18", m === "asmr18");
     chatCard.classList.toggle("chat", m === "chat");
     modeBtns.chat.classList.toggle("active", m === "chat");
     modeBtns.trading.classList.toggle("active", m === "trading");
@@ -2412,6 +2444,7 @@ System.out.println(res.body());</div>
     modeBtns.gambar.classList.toggle("active", m === "gambar");
     modeBtns.manhua.classList.toggle("active", m === "manhua");
     modeBtns.trending.classList.toggle("active", m === "trending");
+    if (modeBtns.asmr18) modeBtns.asmr18.classList.toggle("active", m === "asmr18");
     var meta = MODE_META[m];
     modePill.textContent = meta ? (LANG === "en" ? meta.pillEn : meta.pill) : "";
     if (chatTitleName) chatTitleName.textContent = meta ? (LANG === "en" ? meta.pillEn : meta.pill) : "Arkael AI";
@@ -2438,6 +2471,7 @@ System.out.println(res.body());</div>
   modeBtns.gambar.addEventListener("click", function(){ setMode("gambar"); });
   modeBtns.manhua.addEventListener("click", function(){ setMode("manhua"); });
   modeBtns.trending.addEventListener("click", function(){ setMode("trending"); });
+  if (modeBtns.asmr18) modeBtns.asmr18.addEventListener("click", function(){ setMode("asmr18"); });
   document.getElementById("newChatBtn").addEventListener("click", function(){ if (!busy) newChat(); });
   document.querySelectorAll(".trade-sug button, .coding-sug button, .makalah-sug button, .agama-sug button, .gambar-sug button, .manhua-sug button, .trend-sug button, .chat-sug button").forEach(function(b){
     b.addEventListener("click", function(){ input.value = b.getAttribute("data-q"); if (!busy) send(); });
@@ -2499,6 +2533,13 @@ System.out.println(res.body());</div>
     });
   }
   function customSysPrompt(){
+    /* Agen ASMR 18+ TIDAK boleh bocor ke router kustom (BYOK): bila mode
+       aktif asmr18, kirim prompt generik Chat Biasa. setMode juga sudah
+       menolak pindah ke asmr18 saat router kustom aktif. */
+    if (chatMode === "asmr18"){
+      var lang0 = LANG === "en" ? "English" : "Bahasa Indonesia";
+      return "Kamu adalah Arkael AI (Chat Biasa), asisten AI yang membantu. Jawab dalam " + lang0 + " dengan singkat dan jelas, seperti mengobrol biasa. Jangan pakai sapaan atau perkenalan — langsung jawab pertanyaannya.";
+    }
     var meta = MODE_META[chatMode];
     var role = meta ? (LANG === "en" ? meta.pillEn : meta.pill) : "Chat Biasa";
     var lang = LANG === "en" ? "English" : "Bahasa Indonesia";
@@ -3015,7 +3056,7 @@ System.out.println(res.body());</div>
   (function migrateSaved(){
     if (!savedStore || typeof savedStore !== "object") return;
     var cur = keyId();
-    var MODES = ["chat","trading","coding","makalah","agama","manhua","trending"];
+    var MODES = ["chat","trading","coding","makalah","agama","manhua","trending","asmr18"];
     function modeOf(it){ return (it && MODES.indexOf(it.mode) >= 0) ? it.mode : "chat"; }
     function pushItem(k, it){
       var tgt = savedStore[k];
@@ -3053,10 +3094,12 @@ System.out.println(res.body());</div>
   // setMode tidak menimpa riwayat Chat Biasa dengan array kosong.
   try{
     var savedMode = localStorage.getItem("arkael-ai-mode");
-    if (savedMode && ["chat","trading","coding","makalah","agama","gambar","manhua","trending"].indexOf(savedMode) >= 0 && savedMode !== chatMode){
+    if (savedMode && ["chat","trading","coding","makalah","agama","gambar","manhua","trending","asmr18"].indexOf(savedMode) >= 0 && savedMode !== chatMode){
       setMode(savedMode);
     }
   }catch(e){}
+  // Cek status developer (tampilkan chip Agen ASMR 18+ bila dev).
+  refreshDevMode();
   // (Resume jawaban tertinggal saat load ada di akhir script, setelah
   // applyLang — lihat bawah.)
 
@@ -4293,6 +4336,19 @@ log.addEventListener("click", function(e){
       var eb = typing.querySelector(".msg-body");
       if (eb) eb.textContent = t("errCustomManhua"); else typing.textContent = t("errCustomManhua");
       addToolbar(typing, t("errCustomManhua"));
+      scrollLog();
+      setBusy(false); curFetchCtl = null; curTypingEl = null;
+      return;
+    }
+    // Agen ASMR 18+ juga hanya di server Arkael (khusus Dev) — tidak bisa
+    // lewat router kustom. Tampilkan error, tanpa mengirim apa pun.
+    if (customRouter() && fetchMode === "asmr18"){
+      var msg18 = "Agen ASMR 18+ hanya tersedia di router asli Arkael AI. Kosongkan pengaturan router kustom untuk memakainya.";
+      typing.classList.remove("is-thinking");
+      typing.classList.add("error");
+      var eb18 = typing.querySelector(".msg-body");
+      if (eb18) eb18.textContent = msg18; else typing.textContent = msg18;
+      addToolbar(typing, msg18);
       scrollLog();
       setBusy(false); curFetchCtl = null; curTypingEl = null;
       return;
