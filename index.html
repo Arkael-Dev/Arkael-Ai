@@ -3166,6 +3166,11 @@ System.out.println(res.body());</div>
     // — Fish butuh beberapa detik per potongan, dan potongan pertama yang
     // besar bikin loading terasa lama. Potongan berikut di-prefetch.
     var chunks = splitTts(clean, 300);
+    // Potongan PERTAMA dibuat kecil (maks 120 karakter = kalimat pertama
+    // saja) supaya audio pertama keluar secepat mungkin; sisanya 300.
+    if (chunks.length && chunks[0].length > 120){
+      chunks = splitTts(chunks[0], 120).concat(chunks.slice(1));
+    }
     if (!chunks.length){ if (btn){ btn.disabled = false; btn.classList.remove("playing"); } var l0 = btn ? btn.querySelector("span") : null; if (l0){ l0.textContent = t("listenFail"); setTimeout(function(){ if (l0) l0.textContent = t("listen"); }, 2000); } fireDone(); return; }
     var gen = ++spkGen;
     if (btn){ btn.disabled = true; btn.classList.add("playing"); }
