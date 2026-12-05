@@ -3225,6 +3225,41 @@ System.out.println(res.body());</div>
     playIdx(0);
   }
   var IC_SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  var IC_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+  // Unduh hasil suara (ASMR 18+): ambil semua potongan TTS, gabung jadi satu
+  // file MP3, lalu unduh. MP3 boleh digabung mentah (frame demi frame).
+  function downloadAudio(text, btn){
+    if (btn){ btn.disabled = true; }
+    var lbl = btn ? btn.querySelector("span") : null;
+    if (lbl) lbl.textContent = "Mengunduh...";
+    var clean = String(text || "").replace(/https?:\/\/\S+/g, " tautan ").replace(/\bpanel\s*\d+\s*[:.\-\u2013\u2014]?\s*/gi, "").replace(/[*_`#>\[\]()"'\u201C\u201D\u2018\u2019|~^=+<>{}\\&]/g, "").replace(/\s+/g, " ").trim();
+    var chunks = splitTts(clean, 300);
+    if (chunks.length && chunks[0].length > 120){
+      chunks = splitTts(chunks[0], 120).concat(chunks.slice(1));
+    }
+    if (!chunks.length){ if (btn) btn.disabled = false; if (lbl) lbl.textContent = "Unduh"; return; }
+    var jobs = chunks.map(function(ch){
+      return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:ch, voice:VOICE})})
+      .then(function(res){ if (!res.ok) throw new Error("tts " + res.status); return res.blob(); });
+    });
+    Promise.all(jobs).then(function(blobs){
+      var mp3 = new Blob(blobs, {type:"audio/mpeg"});
+      var url = URL.createObjectURL(mp3);
+      var a = document.createElement("a");
+      var d = new Date();
+      function p2(n){ return (n < 10 ? "0" : "") + n; }
+      a.href = url;
+      a.download = "asmr-" + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + ".mp3";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      if (btn) btn.disabled = false;
+      if (lbl){ lbl.textContent = "Unduh"; }
+    }).catch(function(){
+      if (btn) btn.disabled = false;
+      if (lbl){ lbl.textContent = "Gagal"; setTimeout(function(){ if (lbl) lbl.textContent = "Unduh"; }, 2000); }
+    });
+  }
   function addListenBtn(msgEl, text){
     if (!msgEl || msgEl.querySelector(".chat-spk")) return;
     var txt = String(text || "").trim();
@@ -3235,6 +3270,16 @@ System.out.println(res.body());</div>
     b.addEventListener("click", function(){ speakText(txt, b); });
     b.classList.add("tool-btn");
     ensureToolbar(msgEl).appendChild(b);
+    // Tombol unduh hasil suara (khusus ASMR 18+): unduh audio jawaban ini
+    // sebagai satu file MP3.
+    if (chatMode === "asmr18"){
+      var d = document.createElement("button");
+      d.type = "button"; d.className = "chat-spk chat-dl";
+      d.innerHTML = IC_DL + "<span>Unduh</span>";
+      d.addEventListener("click", function(){ downloadAudio(txt, d); });
+      d.classList.add("tool-btn");
+      ensureToolbar(msgEl).appendChild(d);
+    }
   }
   function refreshVoiceBtns(){
     document.querySelectorAll(".voice-sw:not(.speed-sw):not(.font-sw) button").forEach(function(b){
