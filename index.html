@@ -4247,6 +4247,11 @@ log.addEventListener("click", function(e){
   var asmrAutoTimer = null, asmrAutoCount = 0, asmrAutoOff = false;
   function clearAsmrAuto(){ if (asmrAutoTimer){ try{ clearTimeout(asmrAutoTimer); }catch(e){} asmrAutoTimer = null; } }
   function scheduleAsmrAuto(){
+    // Auto-lanjut DIMATIKAN (permintaan user 6 Des ~03:01: "Cukup kalo aku
+    // bales aja jangan trus terusan") — AI hanya menjawab kalau user kirim
+    // pesan. Fungsi asmrAutoSend tetap ada, tinggal hapus return ini buat
+    // nyalain lagi.
+    return;
     clearAsmrAuto();
     if (chatMode !== "asmr18") return;
     if (asmrAutoOff) return;
