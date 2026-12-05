@@ -5347,7 +5347,11 @@ log.addEventListener("click", function(e){
     var cb = document.getElementById("voiceCustomBtn");
     if (cb) cb.style.display = (d && d.voices && d.voices.length) ? "" : "none";
     var h = '<div class="dev-voice" style="margin-top:14px;border-top:1px solid var(--line,#333);padding-top:12px">';
-    h += '<div style="font-weight:700;margin-bottom:4px">Suara kustom (developer)</div>';
+    h += '<div style="font-weight:700;margin-bottom:4px">Token Developer</div>';
+    h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Buat token &amp; API key Dev baru (format arkael-dev-...). Token Dev lama langsung tidak berlaku. Hanya developer yang bisa pakai tombol ini.</p>';
+    h += '<button type="button" class="mini-btn" id="dvGenToken">Generate Token Dev Baru</button>';
+    h += '<div id="dvGenOut" style="font-size:13px;margin-top:8px;word-break:break-all"></div>';
+    h += '<div style="font-weight:700;margin-bottom:4px;margin-top:14px">Suara kustom (developer)</div>';
     h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Upload MP3 atau tempel link YouTube — AI bicara dengan suara itu di Nelpon &amp; Dengarkan. Hanya developer yang bisa kirim.</p>';
     h += '<p style="margin:0 0 8px;font-size:13px">Kunci Fish Audio: <b>' + (d.fishConfigured ? 'terpasang' : 'BELUM diisi — cloning belum jalan, TTS custom fallback ke Ardi/Gadis') + '</b></p>';
     var actName = d.activeId;
@@ -5394,6 +5398,28 @@ log.addEventListener("click", function(e){
     if (ub) ub.addEventListener("click", function(){
       fetch("/api/dev/voice/select", {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id: null})})
         .then(function(){ VOICE = "ardi"; try { localStorage.setItem(LS_VOICE, "ardi"); } catch(e){} refreshVoiceBtns(); loadDevVoices(); });
+    });
+    var gb = document.getElementById("dvGenToken");
+    if (gb) gb.addEventListener("click", function(){
+      var out = document.getElementById("dvGenOut");
+      if (!confirm("Buat Token Dev baru? Token Dev & API key Dev lama langsung tidak berlaku.")) return;
+      if (out) out.textContent = "Membuat...";
+      var k = "";
+      try { k = (typeof effectiveKey === "function" ? effectiveKey() : "") || ""; } catch(e){}
+      var url = "/api/dev/gen-token" + (k ? ("?key=" + encodeURIComponent(k)) : "");
+      fetch(url, {method:"POST", credentials:"include"})
+        .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+        .then(function(x){
+          if (!x.ok || !x.j || !x.j.apiKey){ if (out) out.textContent = "Gagal: " + ((x.j && x.j.error) || "HTTP error"); return; }
+          if (out) out.innerHTML = "Token Web Dev baru: <b>" + x.j.tok + "</b><br>API Key Developer baru: <b>" + x.j.apiKey + "</b><br><span style=\"opacity:.75\">Tempel API key di kolom kunci. Token lama sudah tidak berlaku.</span>";
+          try {
+            var inp = document.getElementById("keyInput");
+            if (inp){ inp.value = x.j.apiKey; if (typeof saveKeyInput === "function") saveKeyInput(); }
+          } catch(e){}
+          if (typeof refreshDevMode === "function") refreshDevMode();
+          if (typeof loadTokenBalance === "function") loadTokenBalance();
+        })
+        .catch(function(){ if (out) out.textContent = "Gagal membuat token."; });
     });
     var up = document.getElementById("dvUpload");
     if (up) up.addEventListener("click", function(){
