@@ -1376,7 +1376,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
         </div>
       </div>
       <div class="chat-foot">
-        <span><span id="footModelLabel">Model:</span> <code id="footModel">arkael-ai</code> &nbsp;·&nbsp; Endpoint: <code>arkaelcliper.us.ci/v1</code></span>
+        <span><span id="footModelLabel">Model:</span> <code id="footModel">arkael-ai</code> &nbsp;·&nbsp; Endpoint: <code id="footEndpoint">arkaelcliper.us.ci/v1</code></span>
         <span data-i18n="chatFoot2">Enter untuk kirim · Shift+Enter baris baru</span>
       </div>
     </div>
@@ -2466,6 +2466,15 @@ System.out.println(res.body());</div>
     if (!base || !key || !model) return null;
     if (!/^https?:\/\//i.test(base)) return null;
     return {base: base, key: key, model: model};
+  }
+  // Nama tampilan router kustom: "KamiHub" bila base-nya KamiHub, kalau
+  // bukan hostname-nya. Dipakai supaya router kustom kelihatan di pemilih
+  // model & footer (bukan cuma URL mentah).
+  function routerDisplayName(base){
+    var b = String(base || "").trim();
+    if (/kamihub/i.test(b)) return "KamiHub";
+    var h = b.replace(/^https?:\/\//i, "").split("/")[0];
+    return h || "Kustom";
   }
   // Pesan untuk router kustom: hanya teks polos (tanpa lampiran gambar) +
   // satu system prompt ringan sesuai agen — prompt detail tiap agen tetap
@@ -4826,6 +4835,20 @@ log.addEventListener("click", function(e){
       if (fl) fl.textContent = t("footModelImg");
       return;
     }
+    // Router kustom aktif: tombol model & footer menampilkan model + endpoint
+    // router kustom (mis. KamiHub), bukan model/endpoint Arkael — supaya
+    // user melihat router kustom yang sedang dipakai.
+    var cr = customRouter();
+    var fe = document.getElementById("footEndpoint");
+    if (cr){
+      if (nm) nm.textContent = cr.model;
+      if (mm) mm.textContent = t("routerCustom");
+      if (fm) fm.textContent = cr.model;
+      if (fl) fl.textContent = t("footModelChat");
+      if (fe) fe.textContent = cr.base.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+      return;
+    }
+    if (fe) fe.textContent = "arkaelcliper.us.ci/v1";
     if (nm) nm.textContent = m.name;
     if (mm) mm.textContent = m.pro ? t("modelProTag") : m.mult;
     if (fm) fm.textContent = MODEL;
@@ -4851,12 +4874,45 @@ log.addEventListener("click", function(e){
       });
       html += "</div>";
     });
+    // Router kustom (mis. KamiHub): tampilkan DI BAWAH grup Arkael supaya
+    // user melihat router kustom yang sedang dipakai. Nilai base/model
+    // ketikan user — selalu escHtml sebelum masuk innerHTML.
+    var cr = customRouter();
+    if (cr){
+      var rn = routerDisplayName(cr.base);
+      var hay = (cr.model + " " + rn + " " + cr.base).toLowerCase();
+      if (!q || hay.indexOf(q) >= 0){
+        any = true;
+        html += '<div class="model-group"><h4>' + escHtml(t("routerCustom")) + '<span class="g-mult">' + escHtml(rn) + '</span></h4>';
+        html += '<button type="button" class="model-opt active" data-custom="1">'
+          + '<span class="m-check">' + IC_CHECK + '</span>'
+          + '<span><span class="m-name">' + escHtml(cr.model) + '</span><br><span class="m-desc">' + escHtml(t("routerActive")) + '</span></span>'
+          + '<span class="m-meta"><span class="m-mult">' + escHtml(t("routerCustom")) + '</span><span class="m-prov">' + escHtml(rn) + '</span></span></button>';
+        html += "</div>";
+      }
+    }
     box.innerHTML = any ? html : '<div class="model-empty">' + t("modelNoResult") + '</div>';
     box.querySelectorAll(".model-opt").forEach(function(b){
       b.addEventListener("click", function(){
+        if (b.getAttribute("data-custom")){
+          // Router kustom sudah aktif & terpilih — tutup saja. Ubah model
+          // kustom lewat tombol Kustom (modal API key & pengaturan).
+          closeModelSheet();
+          return;
+        }
         MODEL = b.getAttribute("data-model");
         try { localStorage.setItem(LS_MODEL, MODEL); } catch(e){}
+        // Memilih model Arkael mematikan router kustom (mis. KamiHub):
+        // kalau tidak, chat tetap lewat KamiHub walau user sudah memilih
+        // model Arkael. Pindah room juga (riwayat per router terpisah),
+        // seperti saat router diubah lewat modal.
+        if (customRouter()){
+          saveRouter({base:"", key:"", model:""});
+          if (typeof onRouterChange === "function") onRouterChange();
+        }
         updateModelBtn();
+        if (typeof syncTokenChip === "function") syncTokenChip();
+        if (typeof updateKeyStatus === "function") updateKeyStatus();
         closeModelSheet();
       });
     });
