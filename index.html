@@ -5676,7 +5676,16 @@ log.addEventListener("click", function(e){
       + '<input id="dvFile" type="file" accept="audio/*" style="font-size:13px">'
       + '<input id="dvYt" type="text" placeholder="atau tempel link YouTube (youtube.com / youtu.be)" style="padding:8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit">'
       + '<button type="button" class="mini-btn" id="dvUpload">Upload suara</button>'
-      + '<div id="dvStatus" style="font-size:13px;opacity:.85"></div></div></div>';
+      + '<div id="dvStatus" style="font-size:13px;opacity:.85"></div></div>';
+    h += '<div style="margin-top:14px;border-top:1px solid var(--line,#333);padding-top:12px">';
+    h += '<div style="font-weight:700;margin-bottom:4px">Avatar AI (developer)</div>';
+    h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Foto avatar AI yang tampil di kepala chat untuk semua pengguna. Upload JPG/PNG/WebP, maks 2 MB. Hapus untuk kembali ke logo robot default.</p>';
+    h += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img id="dvAvatarPrev" src="/ai-avatar.png?v=' + Date.now() + '" alt="Avatar AI" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--line,#333)"><span id="dvAvatarState" style="font-size:13px;opacity:.85">Memuat...</span></div>';
+    h += '<div style="display:flex;flex-direction:column;gap:6px">'
+      + '<input id="dvAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" style="font-size:13px">'
+      + '<div style="display:flex;gap:6px"><button type="button" class="mini-btn" id="dvAvatarUpload">Upload Avatar</button>'
+      + '<button type="button" class="mini-btn" id="dvAvatarDel">Hapus (kembali ke logo)</button></div>'
+      + '<div id="dvAvatarStatus" style="font-size:13px;opacity:.85"></div></div></div>';
     box.innerHTML = h;
     box.querySelectorAll("[data-dv-select]").forEach(function(b){
       b.addEventListener("click", function(){
@@ -5760,6 +5769,47 @@ log.addEventListener("click", function(e){
         .then(function(x){ dvDone(x.ok, x.ok ? ("Tersimpan: " + (x.j.voice ? x.j.voice.name : "") + (x.j.voice && x.j.voice.trimmed ? " (dipotong 60 dtk)" : "")) : ("Gagal: " + ((x.j && x.j.error) || "HTTP error"))); })
         .catch(function(){ dvDone(false, "Gagal mengunggah."); });
     });
+    // --- Avatar AI kustom (Dev): preview + upload + hapus ---
+    function dvAvatarRefresh(){
+      var prev = document.getElementById("dvAvatarPrev");
+      var stt = document.getElementById("dvAvatarState");
+      if (prev) prev.src = "/ai-avatar.png?v=" + Date.now();
+      if (!stt) return;
+      fetch("/ai-avatar.png?v=" + Date.now(), {method:"HEAD", credentials:"include"})
+        .then(function(r){ stt.textContent = (r.headers.get("X-Arkael-Avatar") === "custom") ? "Avatar kustom aktif" : "Logo default (robot)"; })
+        .catch(function(){ stt.textContent = "Logo default (robot)"; });
+    }
+    dvAvatarRefresh();
+    var avUp = document.getElementById("dvAvatarUpload");
+    if (avUp) avUp.addEventListener("click", function(){
+      var st = document.getElementById("dvAvatarStatus");
+      var file = (document.getElementById("dvAvatarFile") || {}).files;
+      if (!file || !file.length){ if (st) st.textContent = "Pilih file gambar dulu (JPG/PNG/WebP, maks 2 MB)."; return; }
+      var f = file[0];
+      if (f.size > 2 * 1024 * 1024){ if (st) st.textContent = "File terlalu besar (maks 2 MB)."; return; }
+      if (st) st.textContent = "Mengunggah...";
+      avUp.disabled = true;
+      fetch("/api/dev/ai-avatar" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type": f.type || "image/png"}, body: f})
+        .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+        .then(function(x){
+          avUp.disabled = false;
+          if (st) st.textContent = x.ok ? "Avatar berhasil diunggah." : ("Gagal: " + ((x.j && x.j.error) || "HTTP error"));
+          if (x.ok){ dvAvatarRefresh(); if (typeof refreshAiAvatar === "function") refreshAiAvatar(); }
+        })
+        .catch(function(){ avUp.disabled = false; if (st) st.textContent = "Gagal mengunggah."; });
+    });
+    var avDel = document.getElementById("dvAvatarDel");
+    if (avDel) avDel.addEventListener("click", function(){
+      var st = document.getElementById("dvAvatarStatus");
+      if (!confirm("Hapus avatar kustom dan kembali ke logo robot?")) return;
+      fetch("/api/dev/ai-avatar" + dvQ(), {method:"DELETE", credentials:"include"})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (st) st.textContent = (j && j.ok) ? "Avatar dihapus, kembali ke logo default." : ("Gagal: " + ((j && j.error) || "HTTP error"));
+          dvAvatarRefresh(); if (typeof refreshAiAvatar === "function") refreshAiAvatar();
+        })
+        .catch(function(){ if (st) st.textContent = "Gagal menghapus."; });
+    });
   }
   /* Query ?key= untuk endpoint /api/dev/* — pengguna yang hanya menempel
      kunci Dev di web (tanpa cookie ac_dev) tetap dikenali Dev oleh server
@@ -5782,6 +5832,21 @@ log.addEventListener("click", function(e){
       })
       .catch(function(){ box.style.display = "none"; });
   }
+  // --- Avatar AI kustom (Dev): bila ada foto avatar kustom, pakai di kepala chat ---
+  // GET /ai-avatar.png selalu 200 (foto kustom atau logo default); header
+  // X-Arkael-Avatar membedakan keduanya, supaya logo default inline (base64)
+  // yang sudah cepat tidak diganti percuma dengan file logo.png 512px.
+  function refreshAiAvatar(){
+    try{
+      fetch("/ai-avatar.png?v=" + Date.now(), {method:"HEAD", credentials:"include"})
+        .then(function(r){
+          if (r.headers.get("X-Arkael-Avatar") !== "custom") return;
+          var url = "/ai-avatar.png?v=" + Date.now();
+          document.querySelectorAll(".logo-mark img, .side-logo-mark img, .chat-title .avatar img").forEach(function(im){ im.src = url; });
+        }).catch(function(){});
+    }catch(e){}
+  }
+  refreshAiAvatar();
   function closeTokenModal(){
     var m = document.getElementById("tokenModal");
     if (m) m.classList.remove("open");
