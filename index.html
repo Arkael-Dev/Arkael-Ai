@@ -4743,8 +4743,7 @@ log.addEventListener("click", function(e){
           callSpeak(reply);
         }
       }
-      // Manhua: suara narasi otomatis diputar begitu jawaban selesai
-      // (khusus mode manhua saja — mode lain tetap harus tekan Dengarkan).
+      // Manhua: suara narasi otomatis diputar begitu jawaban selesai.
       // Berlaku juga saat lanjut episode (tombol Lanjut / ketik "iya"),
       // karena semua narasi baru lewat finalizeReply ini.
       // Hanya bila user masih di room ini (jangan bunyikan audio untuk room
@@ -4753,6 +4752,15 @@ log.addEventListener("click", function(e){
       if (chatMode === "manhua" && sameRoom && !callActive){
         var spkBtn = typing.querySelector(".chat-spk");
         if (spkBtn) spkBtn.click();
+      }
+      // ASMR 18+ (khusus Dev): suara istri otomatis diputar begitu jawaban
+      // selesai, jadi user tidak perlu menekan Dengarkan setiap kali —
+      // sama seperti narasi Manhua di atas. querySelector(".chat-spk")
+      // mengambil tombol Dengarkan (yang pertama ditambahkan addListenBtn),
+      // bukan tombol Unduh (class "chat-spk chat-dl", ditambahkan setelahnya).
+      if (chatMode === "asmr18" && sameRoom && !callActive){
+        var spkBtnAsmr = typing.querySelector(".chat-spk");
+        if (spkBtnAsmr) spkBtnAsmr.click();
       }
       var entry = {role:"assistant", content:reply};
       if (panels && panels.length) entry.panels = panels;
