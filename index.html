@@ -3249,15 +3249,22 @@ System.out.println(res.body());</div>
     var lbl = btn ? btn.querySelector("span") : null; if (lbl) lbl.textContent = t("listenLoading");
     curSpkBtn = btn;
     var cache = {};
-    // Suara Kustom Pro: bila kunci Pro + API key Fish + suara Pro tersimpan,
-    // potongan dibacakan lewat /api/pro/tts dengan suara itu; bila endpoint
-    // Pro gagal (kunci Fish ditolak / Fish error), fallback ke /api/tts
-    // bawaan (Ardi/Gadis) supaya Dengarkan tetap bunyi.
+    // Suara Kustom Pro: bila kunci Pro + API key + suara Pro tersimpan,
+    // potongan dibacakan lewat /api/pro/tts dengan suara itu (provider
+    // Fish atau Replicavox sesuai pilihan user); bila endpoint Pro gagal
+    // (kunci ditolak / provider error), fallback ke /api/tts bawaan
+    // (Ardi/Gadis) supaya Dengarkan tetap bunyi.
     var usePro = false, proKeyNow = "", proRefNow = "", proFailed = false;
+    var proProvNow = "fish", proReplicaKeyNow = "", proCloneNow = "";
     try {
       if (typeof useProVoice === "function" && useProVoice()){
-        var pv0 = proFishVoice();
-        usePro = true; proKeyNow = proFishKey(); proRefNow = pv0 ? pv0.id : "";
+        if (typeof proProvider === "function" && proProvider() === "replicavox"){
+          var rv0 = proReplicaVoice();
+          usePro = true; proProvNow = "replicavox"; proReplicaKeyNow = proReplicaKey(); proCloneNow = rv0 ? rv0.id : "";
+        } else {
+          var pv0 = proFishVoice();
+          usePro = true; proKeyNow = proFishKey(); proRefNow = pv0 ? pv0.id : "";
+        }
       }
     } catch(e){}
     // Ambil satu potongan suara. Gagal jaringan / server sibuk / endpoint Edge
@@ -3270,7 +3277,7 @@ System.out.println(res.body());</div>
       try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 30000); } catch(e){}
       var pro = usePro && !proFailed;
       var ttsUrl = (pro ? "/api/pro/tts" : "/api/tts") + dvQ();
-      var ttsBody = pro ? {text:chunks[idx], fishKey:proKeyNow, referenceId:proRefNow} : {text:chunks[idx], voice:VOICE};
+      var ttsBody = pro ? (proProvNow === "replicavox" ? {text:chunks[idx], provider:"replicavox", replicaKey:proReplicaKeyNow, cloneId:proCloneNow} : {text:chunks[idx], fishKey:proKeyNow, referenceId:proRefNow}) : {text:chunks[idx], voice:VOICE};
       var p = fetch(ttsUrl, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(ttsBody), signal: ctl ? ctl.signal : undefined})
       .then(function(res){
         if (timer) clearTimeout(timer);
@@ -5291,15 +5298,20 @@ log.addEventListener("click", function(e){
     fetchRouterModels();
     if (routerModelEl) routerModelEl.focus();
   });
-  // --- Suara Kustom Pro (Fish Audio, kunci milik user) ---
+  // --- Suara Kustom Pro (Fish Audio utama, Replicavox cadangan, kunci milik user) ---
   // Pro bisa bikin suara sendiri: isi API key Fish Audio (daftar gratis di
   // fish.audio) + upload sampel suara -> server daftarkan ke Fish pakai
   // kunci user, reference_id disimpan di browser (localStorage) saja.
-  // Kunci Fish TIDAK pernah disimpan di server — hanya dipakai saat
-  // membuat suara / bicara. Gratis tidak dapat suara kustom; Dev sudah
-  // punya suara bawaan (panel Token Saya).
+  // Cadangan: Replicavox (daftar gratis di replicavox.com) — pilih manual
+  // tombol Replicavox, isi API key Replicavox + upload sampel yang sama,
+  // clone_id disimpan di browser. Kunci TIDAK pernah disimpan di server —
+  // hanya dipakai saat membuat suara / bicara. Gratis tidak dapat suara
+  // kustom; Dev sudah punya suara bawaan (panel Token Saya).
   var LS_FISH_KEY = "arkaelai.fishkey";
   var LS_FISH_VOICE = "arkaelai.fishvoice";
+  var LS_REPLICA_KEY = "arkaelai.replicakey";
+  var LS_REPLICA_VOICE = "arkaelai.replicavoice";
+  var LS_PRO_PROVIDER = "arkaelai.proprovider";
   function proFishKey(){ try { return (localStorage.getItem(LS_FISH_KEY) || "").trim(); } catch(e){ return ""; } }
   function proFishVoice(){
     try {
@@ -5310,13 +5322,33 @@ log.addEventListener("click", function(e){
     } catch(e){}
     return null;
   }
+  function proReplicaKey(){ try { return (localStorage.getItem(LS_REPLICA_KEY) || "").trim(); } catch(e){ return ""; } }
+  function proReplicaVoice(){
+    try {
+      var s = localStorage.getItem(LS_REPLICA_VOICE);
+      if (!s) return null;
+      var j = JSON.parse(s);
+      if (j && j.id) return { id: String(j.id), name: String(j.name || "Suara Pro") };
+    } catch(e){}
+    return null;
+  }
+  /* Provider suara Pro aktif ('fish' utama, 'replicavox' cadangan) —
+     dipilih manual di web, tersimpan di browser saja. */
+  function proProvider(){
+    try { var p = (localStorage.getItem(LS_PRO_PROVIDER) || "fish").trim().toLowerCase(); return p === "replicavox" ? "replicavox" : "fish"; } catch(e){ return "fish"; }
+  }
+  function setProProvider(p){
+    try { localStorage.setItem(LS_PRO_PROVIDER, p === "replicavox" ? "replicavox" : "fish"); } catch(e){}
+  }
   function isProKeyUser(){
     var k = (typeof effectiveKey === "function") ? effectiveKey() : "";
     return !!(k && k !== FREE_KEY) && !(typeof isDevUser !== "undefined" && isDevUser);
   }
   function useProVoice(){
+    if (!isProKeyUser()) return false;
+    if (proProvider() === "replicavox"){ var rv = proReplicaVoice(); return !!(proReplicaKey() && rv && rv.id); }
     var v = proFishVoice();
-    return !!(isProKeyUser() && proFishKey() && v && v.id);
+    return !!(proFishKey() && v && v.id);
   }
   function proVoiceEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function renderProVoice(){
@@ -5328,19 +5360,47 @@ log.addEventListener("click", function(e){
         + '<span class="hint">Suara kustom khusus Pro: pakai suara sendiri di Nelpon &amp; Dengarkan. <a href="#paket">Lihat paket Pro</a>.</span></div>';
       return;
     }
+    var prov = proProvider();
     var fk = proFishKey();
-    var v = proFishVoice();
+    var rk = proReplicaKey();
+    var v = prov === "replicavox" ? proReplicaVoice() : proFishVoice();
     var h = '<div class="router-sec" style="margin-top:12px"><b>Suara Kustom (Pro)</b>'
-      + '<span class="hint">Pakai suara sendiri di Nelpon &amp; Dengarkan (Fish Audio). API key Fish tersimpan di browser kamu saja — tidak disimpan di server. Daftar gratis di <a href="https://fish.audio" target="_blank" rel="noopener">fish.audio</a>, lalu tempel API key-nya di sini.</span>'
-      + '<div class="key-row"><label for="proFishKey">API key Fish Audio</label>'
+      + '<span class="hint">Pakai suara sendiri di Nelpon &amp; Dengarkan. API key tersimpan di browser kamu saja — tidak disimpan di server.</span>'
+      + '<div class="router-actions" style="margin:8px 0"><span style="font-size:13px;margin-right:6px">Provider:</span>'
+      + '<button type="button" class="mini-btn" id="proProvFish"' + (prov === "fish" ? ' disabled' : '') + '>Fish Audio (utama)' + (prov === "fish" ? ' — aktif' : '') + '</button> '
+      + '<button type="button" class="mini-btn" id="proProvReplica"' + (prov === "replicavox" ? ' disabled' : '') + '>Replicavox (cadangan)' + (prov === "replicavox" ? ' — aktif' : '') + '</button></div>';
+    if (prov === "replicavox"){
+      h += '<div class="key-row"><label for="proReplicaKey">API key Replicavox</label>'
+      + '<input id="proReplicaKey" type="password" placeholder="Tempel API key Replicavox (sk_...)" autocomplete="off" spellcheck="false" value="' + proVoiceEsc(rk) + '">'
+      + '<span class="hint">Kunci Replicavox kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span></div>'
+      + (rk ? '<div class="router-actions"><button class="mini-btn" id="proReplicaKeyDel" type="button">Hapus kunci Replicavox</button></div>' : '');
+    } else {
+      h += '<div class="key-row"><label for="proFishKey">API key Fish Audio</label>'
       + '<input id="proFishKey" type="password" placeholder="Tempel API key Fish Audio" autocomplete="off" spellcheck="false" value="' + proVoiceEsc(fk) + '">'
       + '<span class="hint">Kunci Fish kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span></div>'
       + (fk ? '<div class="router-actions"><button class="mini-btn" id="proFishKeyDel" type="button">Hapus kunci Fish</button></div>' : '');
+    }
+    h += '<details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer">Cara dapat API key</summary>'
+      + '<p style="margin:8px 0 4px"><b>Fish Audio (utama)</b></p>'
+      + '<ol style="margin:0 0 0 18px;padding:0;display:flex;flex-direction:column;gap:4px">'
+      + '<li>Daftar gratis di <a href="https://fish.audio" target="_blank" rel="noopener">fish.audio</a> (login pakai GitHub, Google, atau email), lalu verifikasi email.</li>'
+      + '<li>Setelah login, buka halaman <a href="https://fish.audio/app/developers/get-started/" target="_blank" rel="noopener">Get Started</a>, klik "Get your API key".</li>'
+      + '<li>Salin key-nya (hanya tampil sekali), lalu tempel di kolom Fish di atas.</li>'
+      + '<li>Key yang sudah ada bisa dilihat atau dibuat baru di halaman <a href="https://fish.audio/app/api-keys" target="_blank" rel="noopener">API Keys</a>.</li>'
+      + '</ol>'
+      + '<p style="margin:10px 0 4px"><b>Replicavox (cadangan)</b></p>'
+      + '<ol style="margin:0 0 0 18px;padding:0;display:flex;flex-direction:column;gap:4px">'
+      + '<li>Daftar gratis di <a href="https://replicavox.com" target="_blank" rel="noopener">replicavox.com</a> (paket Free, tanpa kartu kredit).</li>'
+      + '<li>Setelah login, buka halaman <a href="https://replicavox.com/dashboard/api" target="_blank" rel="noopener">API</a> di dashboard.</li>'
+      + '<li>Buat key baru dan salin langsung (key diawali sk_, hanya tampil sekali), lalu pilih tombol Replicavox di atas dan tempel di kolomnya.</li>'
+      + '</ol>'
+      + '<p style="margin:8px 0 0;opacity:.75">Replicavox tidak mendukung Bahasa Indonesia dan paket gratisnya 15.000 karakter/bulan, jadi Fish tetap utama.</p>'
+      + '</details>';
     if (v){
-      h += '<p style="margin:8px 0;font-size:13px">Suara aktif: <b>' + proVoiceEsc(v.name) + '</b> <span style="opacity:.7">(' + proVoiceEsc(v.id) + ')</span></p>'
+      h += '<p style="margin:8px 0;font-size:13px">Suara aktif (' + (prov === "replicavox" ? "Replicavox" : "Fish Audio") + '): <b>' + proVoiceEsc(v.name) + '</b> <span style="opacity:.7">(' + proVoiceEsc(v.id) + ')</span></p>'
         + '<div class="router-actions"><button class="mini-btn" id="proVoiceDel" type="button">Hapus suara</button></div>';
     } else {
-      h += '<p style="margin:8px 0;font-size:13px;opacity:.75">Belum ada suara kustom. Upload sampel suara di bawah.</p>';
+      h += '<p style="margin:8px 0;font-size:13px;opacity:.75">Belum ada suara kustom ' + (prov === "replicavox" ? "Replicavox" : "Fish Audio") + '. Upload sampel suara di bawah.</p>';
     }
     h += '<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">'
       + '<input id="proVoiceName" type="text" placeholder="Nama suara (mis. Suara Saya)" maxlength="60" style="padding:8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit">'
@@ -5349,39 +5409,58 @@ log.addEventListener("click", function(e){
       + '<button type="button" class="mini-btn" id="proVoiceUpload">Buat Suara</button>'
       + '<div id="proVoiceStatus" style="font-size:13px;opacity:.85"></div></div></div>';
     box.innerHTML = h;
+    var provFishBtn = document.getElementById("proProvFish");
+    if (provFishBtn) provFishBtn.addEventListener("click", function(){ setProProvider("fish"); renderProVoice(); });
+    var provReplicaBtn = document.getElementById("proProvReplica");
+    if (provReplicaBtn) provReplicaBtn.addEventListener("click", function(){ setProProvider("replicavox"); renderProVoice(); });
     var keyEl = document.getElementById("proFishKey");
     if (keyEl) keyEl.addEventListener("input", function(){
       try { if (keyEl.value.trim()) localStorage.setItem(LS_FISH_KEY, keyEl.value.trim()); else localStorage.removeItem(LS_FISH_KEY); } catch(e){}
+    });
+    var rkEl = document.getElementById("proReplicaKey");
+    if (rkEl) rkEl.addEventListener("input", function(){
+      try { if (rkEl.value.trim()) localStorage.setItem(LS_REPLICA_KEY, rkEl.value.trim()); else localStorage.removeItem(LS_REPLICA_KEY); } catch(e){}
     });
     var delKey = document.getElementById("proFishKeyDel");
     if (delKey) delKey.addEventListener("click", function(){
       try { localStorage.removeItem(LS_FISH_KEY); } catch(e){}
       renderProVoice();
     });
+    var delRk = document.getElementById("proReplicaKeyDel");
+    if (delRk) delRk.addEventListener("click", function(){
+      try { localStorage.removeItem(LS_REPLICA_KEY); } catch(e){}
+      renderProVoice();
+    });
     var delV = document.getElementById("proVoiceDel");
     if (delV) delV.addEventListener("click", function(){
-      try { localStorage.removeItem(LS_FISH_VOICE); } catch(e){}
+      try { localStorage.removeItem(prov === "replicavox" ? LS_REPLICA_VOICE : LS_FISH_VOICE); } catch(e){}
       renderProVoice();
     });
     var upBtn = document.getElementById("proVoiceUpload");
     if (upBtn) upBtn.addEventListener("click", function(){
       var st = document.getElementById("proVoiceStatus");
-      var fkNow = proFishKey();
+      var provNow = proProvider();
+      var keyNow2 = provNow === "replicavox" ? proReplicaKey() : proFishKey();
       var fileEl = document.getElementById("proVoiceFile");
       var nameEl = document.getElementById("proVoiceName");
       var f = fileEl && fileEl.files && fileEl.files[0];
-      if (!fkNow){ if (st) st.textContent = "Isi dulu API key Fish Audio di atas."; return; }
+      if (!keyNow2){ if (st) st.textContent = provNow === "replicavox" ? "Isi dulu API key Replicavox di atas." : "Isi dulu API key Fish Audio di atas."; return; }
       if (!f){ if (st) st.textContent = "Pilih dulu file audio sampel suaranya."; return; }
       if (f.size > 10 * 1024 * 1024){ if (st) st.textContent = "File terlalu besar (maks 10 MB)."; return; }
       upBtn.disabled = true;
       if (st) st.textContent = "Membuat suara... (bisa 30-60 detik)";
       var nm = (nameEl && nameEl.value.trim()) || f.name;
-      fetch("/api/pro/voice/upload?name=" + encodeURIComponent(nm) + (dvQ() ? dvQ().replace("?", "&") : ""), {method: "POST", headers: {"Content-Type": f.type || "audio/mpeg", "X-Fish-Key": fkNow}, body: f})
+      var upHeaders = {"Content-Type": f.type || "audio/mpeg"};
+      var upUrl = "/api/pro/voice/upload?name=" + encodeURIComponent(nm) + (dvQ() ? dvQ().replace("?", "&") : "");
+      if (provNow === "replicavox"){ upHeaders["X-Replica-Key"] = keyNow2; upUrl += "&provider=replicavox"; }
+      else { upHeaders["X-Fish-Key"] = keyNow2; }
+      fetch(upUrl, {method: "POST", headers: upHeaders, body: f})
         .then(function(res){ return res.json().then(function(j){ return {status: res.status, j: j}; }); })
         .then(function(rj){
           upBtn.disabled = false;
-          if (rj.status === 200 && rj.j && rj.j.ok && rj.j.voice && rj.j.voice.fishVoiceId){
-            try { localStorage.setItem(LS_FISH_VOICE, JSON.stringify({id: rj.j.voice.fishVoiceId, name: rj.j.voice.name || nm})); } catch(e){}
+          var vid = rj.j && rj.j.voice && (rj.j.voice.fishVoiceId || rj.j.voice.replicaCloneId);
+          if (rj.status === 200 && rj.j && rj.j.ok && vid){
+            try { localStorage.setItem(provNow === "replicavox" ? LS_REPLICA_VOICE : LS_FISH_VOICE, JSON.stringify({id: vid, name: rj.j.voice.name || nm})); } catch(e){}
             renderProVoice();
             var st2 = document.getElementById("proVoiceStatus");
             if (st2) st2.textContent = "Suara berhasil dibuat dan aktif: " + (rj.j.voice.name || nm) + ".";
@@ -5654,17 +5733,21 @@ log.addEventListener("click", function(e){
     h += '<div style="font-weight:700;margin-bottom:4px;margin-top:14px">Suara kustom (developer)</div>';
     h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Upload MP3 atau tempel link YouTube — AI bicara dengan suara itu di Nelpon &amp; Dengarkan. Hanya developer yang bisa kirim.</p>';
     h += '<p style="margin:0 0 8px;font-size:13px">Kunci Fish Audio: <b>' + (d.fishConfigured ? 'terpasang' : 'BELUM diisi — cloning belum jalan, TTS custom fallback ke Ardi/Gadis') + '</b></p>';
+    h += '<p style="margin:0 0 8px;font-size:13px">Kunci Replicavox: <b>' + (d.replicaConfigured ? 'terpasang' : 'BELUM diisi — cadangan belum jalan, TTS custom fallback ke Fish') + '</b></p>';
     var actName = d.activeId;
     (d.voices || []).forEach(function(v){ if (v.id === d.activeId) actName = v.name; });
     h += '<p style="margin:0 0 8px;font-size:13px">Suara aktif: <b>' + (d.activeId ? devVoiceEsc(actName) : 'bawaan (Ardi/Gadis)') + '</b></p>';
+    h += '<p style="margin:0 0 8px;font-size:13px">Provider suara: <b>' + (d.provider === 'replicavox' ? 'Replicavox (cadangan)' : 'Fish Audio (utama)') + '</b></p>'
+      + '<div class="router-actions" style="margin-bottom:8px"><button type="button" class="mini-btn" id="dvProvFish"' + (d.provider === 'fish' ? ' disabled' : '') + '>Fish Audio' + (d.provider === 'fish' ? ' — aktif' : '') + '</button> <button type="button" class="mini-btn" id="dvProvReplica"' + (d.provider === 'replicavox' ? ' disabled' : '') + '>Replicavox' + (d.provider === 'replicavox' ? ' — aktif' : '') + '</button></div>';
     if (!d.voices || !d.voices.length){
       h += '<p style="margin:0 0 8px;font-size:13px;opacity:.75">Belum ada suara. Upload di bawah.</p>';
     } else {
       h += '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">';
       d.voices.forEach(function(v){
         var fish = v.fishVoiceId ? 'Fish: siap' : (v.fishState === 'no-key' ? 'Fish: butuh kunci' : 'Fish: ' + devVoiceEsc(v.fishState || ''));
+        var replica = v.replicaCloneId ? 'Replicavox: siap' : (v.replicaState === 'no-key' ? 'Replicavox: butuh kunci' : 'Replicavox: ' + devVoiceEsc(v.replicaState || ''));
         h += '<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px">'
-          + '<div style="flex:1;min-width:0"><b>' + devVoiceEsc(v.name) + '</b> <span style="opacity:.7;font-size:12px">' + devVoiceFmt(v.duration) + ' · ' + devVoiceEsc(v.source) + (v.trimmed ? ' · dipotong 60 dtk' : '') + '<br>' + fish + '</span></div>'
+          + '<div style="flex:1;min-width:0"><b>' + devVoiceEsc(v.name) + '</b> <span style="opacity:.7;font-size:12px">' + devVoiceFmt(v.duration) + ' · ' + devVoiceEsc(v.source) + (v.trimmed ? ' · dipotong 60 dtk' : '') + '<br>' + fish + '<br>' + replica + '</span></div>'
           + (d.activeId === v.id ? '<span style="font-size:12px;opacity:.8">Aktif</span>' : '<button type="button" class="mini-btn" data-dv-select="' + devVoiceEsc(v.id) + '">Pilih</button>')
           + '<button type="button" class="mini-btn" data-dv-del="' + devVoiceEsc(v.id) + '">Hapus</button></div>';
       });
@@ -5687,6 +5770,18 @@ log.addEventListener("click", function(e){
       + '<button type="button" class="mini-btn" id="dvAvatarDel">Hapus (kembali ke logo)</button></div>'
       + '<div id="dvAvatarStatus" style="font-size:13px;opacity:.85"></div></div></div>';
     box.innerHTML = h;
+    /* Ganti provider suara kustom aktif (Fish utama / Replicavox cadangan). */
+    function dvSetProv(p){
+      fetch("/api/dev/voice/provider" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider:p})})
+        .then(function(r){ return r.json(); }).then(function(j){
+          if (j && j.ok) loadDevVoices();
+          else { var s = document.getElementById("dvStatus"); if (s) s.textContent = (j && j.error) || "Gagal ganti provider."; }
+        }).catch(function(){ var s = document.getElementById("dvStatus"); if (s) s.textContent = "Gagal ganti provider."; });
+    }
+    var dvPf = document.getElementById("dvProvFish");
+    if (dvPf) dvPf.addEventListener("click", function(){ dvSetProv("fish"); });
+    var dvPr = document.getElementById("dvProvReplica");
+    if (dvPr) dvPr.addEventListener("click", function(){ dvSetProv("replicavox"); });
     box.querySelectorAll("[data-dv-select]").forEach(function(b){
       b.addEventListener("click", function(){
         fetch("/api/dev/voice/select" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id: b.getAttribute("data-dv-select")})})
