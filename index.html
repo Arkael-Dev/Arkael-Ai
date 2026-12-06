@@ -5372,12 +5372,14 @@ log.addEventListener("click", function(e){
     if (prov === "replicavox"){
       h += '<div class="key-row"><label for="proReplicaKey">API key Replicavox</label>'
       + '<input id="proReplicaKey" type="password" placeholder="Tempel API key Replicavox (sk_...)" autocomplete="off" spellcheck="false" value="' + proVoiceEsc(rk) + '">'
-      + '<span class="hint">Kunci Replicavox kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span></div>'
+      + '<span class="hint">Kunci Replicavox kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span>'
+      + '<span class="hint">Belum punya key? <a href="https://replicavox.com" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:2px">Daftar gratis di Replicavox</a></span></div>'
       + (rk ? '<div class="router-actions"><button class="mini-btn" id="proReplicaKeyDel" type="button">Hapus kunci Replicavox</button></div>' : '');
     } else {
       h += '<div class="key-row"><label for="proFishKey">API key Fish Audio</label>'
       + '<input id="proFishKey" type="password" placeholder="Tempel API key Fish Audio" autocomplete="off" spellcheck="false" value="' + proVoiceEsc(fk) + '">'
-      + '<span class="hint">Kunci Fish kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span></div>'
+      + '<span class="hint">Kunci Fish kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span>'
+      + '<span class="hint">Belum punya key? <a href="https://fish.audio" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:2px">Daftar gratis di Fish Audio</a></span></div>'
       + (fk ? '<div class="router-actions"><button class="mini-btn" id="proFishKeyDel" type="button">Hapus kunci Fish</button></div>' : '');
     }
     h += '<details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer">Cara dapat API key</summary>'
