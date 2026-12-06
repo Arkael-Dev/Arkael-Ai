@@ -3267,6 +3267,11 @@ System.out.println(res.body());</div>
         }
       }
     } catch(e){}
+    // Suara kustom Dev: bila kunci Fish manual Dev tersimpan di browser
+    // dan suara aktif adalah suara kustom, kirim kunci itu ke /api/tts
+    // supaya TTS suara kustom pakai kunci manual (bukan kunci env server).
+    var devFishKeyNow = "";
+    try { if (typeof devFishKey === "function" && (VOICE === "custom" || VOICE.indexOf("custom:") === 0)) devFishKeyNow = devFishKey(); } catch(e){}
     // Ambil satu potongan suara. Gagal jaringan / server sibuk / endpoint Edge
     // yang kadang ngadat dicoba ulang 2x (jeda 1 dtk) sebelum menyerah.
     // 400/429 tidak diulang (teks ditolak / terlalu sering).
@@ -3278,6 +3283,7 @@ System.out.println(res.body());</div>
       var pro = usePro && !proFailed;
       var ttsUrl = (pro ? "/api/pro/tts" : "/api/tts") + dvQ();
       var ttsBody = pro ? (proProvNow === "replicavox" ? {text:chunks[idx], provider:"replicavox", replicaKey:proReplicaKeyNow, cloneId:proCloneNow} : {text:chunks[idx], fishKey:proKeyNow, referenceId:proRefNow}) : {text:chunks[idx], voice:VOICE};
+      if (!pro && devFishKeyNow) ttsBody.fishKey = devFishKeyNow;
       var p = fetch(ttsUrl, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(ttsBody), signal: ctl ? ctl.signal : undefined})
       .then(function(res){
         if (timer) clearTimeout(timer);
@@ -3285,7 +3291,9 @@ System.out.println(res.body());</div>
           proFailed = true;
           var ctl2 = null;
           try { ctl2 = new AbortController(); setTimeout(function(){ try { ctl2.abort(); } catch(e){} }, 30000); } catch(e){}
-          return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunks[idx], voice:VOICE}), signal: ctl2 ? ctl2.signal : undefined})
+          var fbBody = {text:chunks[idx], voice:VOICE};
+          if (devFishKeyNow) fbBody.fishKey = devFishKeyNow;
+          return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(fbBody), signal: ctl2 ? ctl2.signal : undefined})
             .then(function(r2){ if (!r2.ok){ var e2 = new Error("tts " + r2.status); e2.status = r2.status; throw e2; } return r2.blob(); });
         }
         if (!res.ok){ var e = new Error("tts " + res.status); e.status = res.status; throw e; }
@@ -3343,7 +3351,9 @@ System.out.println(res.body());</div>
     }
     if (!chunks.length){ if (btn) btn.disabled = false; if (lbl) lbl.textContent = "Unduh"; return; }
     var jobs = chunks.map(function(ch){
-      return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:ch, voice:VOICE})})
+      var dlBody = {text:ch, voice:VOICE};
+      try { if (typeof devFishKey === "function" && (VOICE === "custom" || VOICE.indexOf("custom:") === 0)){ var dk3 = devFishKey(); if (dk3) dlBody.fishKey = dk3; } } catch(e){}
+      return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(dlBody)})
       .then(function(res){ if (!res.ok) throw new Error("tts " + res.status); return res.blob(); });
     });
     Promise.all(jobs).then(function(blobs){
@@ -5312,6 +5322,11 @@ log.addEventListener("click", function(e){
   var LS_REPLICA_KEY = "arkaelai.replicakey";
   var LS_REPLICA_VOICE = "arkaelai.replicavoice";
   var LS_PRO_PROVIDER = "arkaelai.proprovider";
+  /* Kunci Fish Audio manual developer (browser saja, tidak disimpan di
+     server) — supaya developer bisa ganti kunci sendiri saat kuota Fish
+     habis tanpa ubah env VPS. Dipakai upload suara Dev + TTS suara kustom. */
+  var LS_DEV_FISH_KEY = "arkaelai.devfishkey";
+  function devFishKey(){ try { return (localStorage.getItem(LS_DEV_FISH_KEY) || "").trim(); } catch(e){ return ""; } }
   function proFishKey(){ try { return (localStorage.getItem(LS_FISH_KEY) || "").trim(); } catch(e){ return ""; } }
   function proFishVoice(){
     try {
@@ -5734,7 +5749,13 @@ log.addEventListener("click", function(e){
     h += '<div id="dvGenOut" style="font-size:13px;margin-top:8px;word-break:break-all"></div>';
     h += '<div style="font-weight:700;margin-bottom:4px;margin-top:14px">Suara kustom (developer)</div>';
     h += '<p style="margin:0 0 8px;opacity:.75;font-size:13px">Upload MP3 atau tempel link YouTube — AI bicara dengan suara itu di Nelpon &amp; Dengarkan. Hanya developer yang bisa kirim.</p>';
-    h += '<p style="margin:0 0 8px;font-size:13px">Kunci Fish Audio: <b>' + (d.fishConfigured ? 'terpasang' : 'BELUM diisi — cloning belum jalan, TTS custom fallback ke Ardi/Gadis') + '</b></p>';
+    var dk = devFishKey();
+    h += '<p style="margin:0 0 8px;font-size:13px">Kunci Fish Audio: <b>' + (dk ? 'manual (browser ini)' : (d.fishConfigured ? 'terpasang' : 'BELUM diisi — cloning belum jalan, TTS custom fallback ke Ardi/Gadis')) + '</b></p>';
+    h += '<div class="key-row"><label for="dvFishKey">Kunci Fish Audio (manual)</label>'
+      + '<input id="dvFishKey" type="password" placeholder="Tempel API key Fish Audio" autocomplete="off" spellcheck="false" value="' + devVoiceEsc(dk) + '">'
+      + '<span class="hint">Kunci Fish kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span>'
+      + '<span class="hint">Belum punya key? <a href="https://fish.audio" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:2px">Daftar gratis di Fish Audio</a></span></div>'
+      + (dk ? '<div class="router-actions"><button class="mini-btn" id="dvFishKeyDel" type="button">Hapus kunci Fish</button></div>' : '');
     h += '<p style="margin:0 0 8px;font-size:13px">Kunci Replicavox: <b>' + (d.replicaConfigured ? 'terpasang' : 'BELUM diisi — cadangan belum jalan, TTS custom fallback ke Fish') + '</b></p>';
     var actName = d.activeId;
     (d.voices || []).forEach(function(v){ if (v.id === d.activeId) actName = v.name; });
@@ -5772,6 +5793,17 @@ log.addEventListener("click", function(e){
       + '<button type="button" class="mini-btn" id="dvAvatarDel">Hapus (kembali ke logo)</button></div>'
       + '<div id="dvAvatarStatus" style="font-size:13px;opacity:.85"></div></div></div>';
     box.innerHTML = h;
+    /* Kunci Fish Audio manual Dev: simpan di browser saat diketik, hapus
+       lewat tombol (lalu render ulang supaya status kembali ke server). */
+    var dvKeyEl = document.getElementById("dvFishKey");
+    if (dvKeyEl) dvKeyEl.addEventListener("input", function(){
+      try { if (dvKeyEl.value.trim()) localStorage.setItem(LS_DEV_FISH_KEY, dvKeyEl.value.trim()); else localStorage.removeItem(LS_DEV_FISH_KEY); } catch(e){}
+    });
+    var dvKeyDel = document.getElementById("dvFishKeyDel");
+    if (dvKeyDel) dvKeyDel.addEventListener("click", function(){
+      try { localStorage.removeItem(LS_DEV_FISH_KEY); } catch(e){}
+      renderDevVoices(devVoiceData);
+    });
     /* Ganti provider suara kustom aktif (Fish utama / Replicavox cadangan). */
     function dvSetProv(p){
       fetch("/api/dev/voice/provider" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({provider:p})})
@@ -5852,7 +5884,10 @@ log.addEventListener("click", function(e){
       }
       if (yt){
         dvStart();
-        fetch("/api/dev/voice/upload" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({youtubeUrl: yt, name: name})})
+        var dvUpBody = {youtubeUrl: yt, name: name};
+        var dvUpKey = devFishKey();
+        if (dvUpKey) dvUpBody.fishKey = dvUpKey;
+        fetch("/api/dev/voice/upload" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify(dvUpBody)})
           .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
           .then(function(x){ dvDone(x.ok, x.ok ? ("Tersimpan: " + (x.j.voice ? x.j.voice.name : "") + (x.j.voice && x.j.voice.trimmed ? " (dipotong 60 dtk)" : "")) : ("Gagal: " + ((x.j && x.j.error) || "HTTP error"))); })
           .catch(function(){ dvDone(false, "Gagal mengunggah."); });
@@ -5861,7 +5896,10 @@ log.addEventListener("click", function(e){
       if (!file || !file.length){ if (st) st.textContent = "Pilih file audio dulu, atau isi link YouTube."; return; }
       var f = file[0];
       dvStart();
-      fetch("/api/dev/voice/upload?name=" + encodeURIComponent(name || f.name) + (dvQ() ? dvQ().replace("?", "&") : ""), {method:"POST", credentials:"include", headers:{"Content-Type": f.type || "audio/mpeg"}, body: f})
+      var dvUpHeaders = {"Content-Type": f.type || "audio/mpeg"};
+      var dvUpKey2 = devFishKey();
+      if (dvUpKey2) dvUpHeaders["X-Fish-Key"] = dvUpKey2;
+      fetch("/api/dev/voice/upload?name=" + encodeURIComponent(name || f.name) + (dvQ() ? dvQ().replace("?", "&") : ""), {method:"POST", credentials:"include", headers:dvUpHeaders, body: f})
         .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
         .then(function(x){ dvDone(x.ok, x.ok ? ("Tersimpan: " + (x.j.voice ? x.j.voice.name : "") + (x.j.voice && x.j.voice.trimmed ? " (dipotong 60 dtk)" : "")) : ("Gagal: " + ((x.j && x.j.error) || "HTTP error"))); })
         .catch(function(){ dvDone(false, "Gagal mengunggah."); });
