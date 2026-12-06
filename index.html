@@ -2102,6 +2102,7 @@ System.out.println(res.body());</div>
         </div>
         <span class="hint" data-i18n-html="routerHint">Router kustom diteruskan lewat server Arkael AI — key-nya hanya dipakai untuk meneruskan permintaanmu dan tidak disimpan. Kuota/paket Arkael tidak berlaku saat router kustom aktif. Kosongkan ketiganya untuk kembali ke router asli Arkael AI.</span>
       </div>
+      <div id="proVoiceBox"></div>
   <button class="mini-btn" id="keyToggle" type="button">Tampilkan kunci</button>
   <button class="mini-btn" id="keyToToken" type="button" data-i18n="tokFromKey">Lihat Token Saya</button>
 </div>
@@ -2460,6 +2461,7 @@ System.out.println(res.body());</div>
         if (!isDevUser && chatMode === "asmr18") setMode("chat");
         // Perbarui badge/chip mode (Pro -> Dev) setelah status Dev diketahui.
         try { if (typeof refreshMode === "function") refreshMode(); } catch(e){}
+        try { if (typeof renderProVoice === "function") renderProVoice(); } catch(e){}
         // Dev yang me-refresh halaman saat mode asmr18 aktif: pulihkan mode
         // itu setelah status dev terkonfirmasi (setMode menolak asmr18 bila
         // isDevUser masih false saat restore awal).
@@ -2469,7 +2471,7 @@ System.out.println(res.body());</div>
           }catch(e){}
         }
       })
-      .catch(function(){ isDevUser = false; if (chip) chip.style.display = "none"; if (chatMode === "asmr18") setMode("chat"); try { if (typeof refreshMode === "function") refreshMode(); } catch(e){} });
+      .catch(function(){ isDevUser = false; if (chip) chip.style.display = "none"; if (chatMode === "asmr18") setMode("chat"); try { if (typeof refreshMode === "function") refreshMode(); } catch(e){} try { if (typeof renderProVoice === "function") renderProVoice(); } catch(e){} });
   }
   var chatMode = "chat"; // chat | trading | coding | makalah | agama | gambar | manhua | trending | asmr18 (asmr18 khusus Dev)
   window.chatMode = chatMode; // dipakai snippet diagjs untuk field p ("ai:<mode>")
@@ -3247,6 +3249,17 @@ System.out.println(res.body());</div>
     var lbl = btn ? btn.querySelector("span") : null; if (lbl) lbl.textContent = t("listenLoading");
     curSpkBtn = btn;
     var cache = {};
+    // Suara Kustom Pro: bila kunci Pro + API key Fish + suara Pro tersimpan,
+    // potongan dibacakan lewat /api/pro/tts dengan suara itu; bila endpoint
+    // Pro gagal (kunci Fish ditolak / Fish error), fallback ke /api/tts
+    // bawaan (Ardi/Gadis) supaya Dengarkan tetap bunyi.
+    var usePro = false, proKeyNow = "", proRefNow = "", proFailed = false;
+    try {
+      if (typeof useProVoice === "function" && useProVoice()){
+        var pv0 = proFishVoice();
+        usePro = true; proKeyNow = proFishKey(); proRefNow = pv0 ? pv0.id : "";
+      }
+    } catch(e){}
     // Ambil satu potongan suara. Gagal jaringan / server sibuk / endpoint Edge
     // yang kadang ngadat dicoba ulang 2x (jeda 1 dtk) sebelum menyerah.
     // 400/429 tidak diulang (teks ditolak / terlalu sering).
@@ -3255,8 +3268,22 @@ System.out.println(res.body());</div>
       att = att || 0;
       var ctl = null, timer = null;
       try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 30000); } catch(e){}
-      var p = fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunks[idx], voice:VOICE}), signal: ctl ? ctl.signal : undefined})
-      .then(function(res){ if (timer) clearTimeout(timer); if (!res.ok){ var e = new Error("tts " + res.status); e.status = res.status; throw e; } return res.blob(); })
+      var pro = usePro && !proFailed;
+      var ttsUrl = (pro ? "/api/pro/tts" : "/api/tts") + dvQ();
+      var ttsBody = pro ? {text:chunks[idx], fishKey:proKeyNow, referenceId:proRefNow} : {text:chunks[idx], voice:VOICE};
+      var p = fetch(ttsUrl, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(ttsBody), signal: ctl ? ctl.signal : undefined})
+      .then(function(res){
+        if (timer) clearTimeout(timer);
+        if (!res.ok && pro && (res.status === 401 || res.status === 403 || res.status === 502)){
+          proFailed = true;
+          var ctl2 = null;
+          try { ctl2 = new AbortController(); setTimeout(function(){ try { ctl2.abort(); } catch(e){} }, 30000); } catch(e){}
+          return fetch("/api/tts" + dvQ(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:chunks[idx], voice:VOICE}), signal: ctl2 ? ctl2.signal : undefined})
+            .then(function(r2){ if (!r2.ok){ var e2 = new Error("tts " + r2.status); e2.status = r2.status; throw e2; } return r2.blob(); });
+        }
+        if (!res.ok){ var e = new Error("tts " + res.status); e.status = res.status; throw e; }
+        return res.blob();
+      })
       .catch(function(err){
         if (timer) clearTimeout(timer);
         if (gen !== spkGen) throw err;
@@ -5202,7 +5229,7 @@ log.addEventListener("click", function(e){
   }
   function openKeyModal(){
     restoreKeyIfCleared();
-    updateKeyStatus(); syncKeyToggle(); syncRouterInputs();
+    updateKeyStatus(); syncKeyToggle(); syncRouterInputs(); renderProVoice();
     document.getElementById("keyModal").classList.add("open");
     document.getElementById("keyBackdrop").classList.add("open");
     fetchRouterModels();
@@ -5264,6 +5291,107 @@ log.addEventListener("click", function(e){
     fetchRouterModels();
     if (routerModelEl) routerModelEl.focus();
   });
+  // --- Suara Kustom Pro (Fish Audio, kunci milik user) ---
+  // Pro bisa bikin suara sendiri: isi API key Fish Audio (daftar gratis di
+  // fish.audio) + upload sampel suara -> server daftarkan ke Fish pakai
+  // kunci user, reference_id disimpan di browser (localStorage) saja.
+  // Kunci Fish TIDAK pernah disimpan di server — hanya dipakai saat
+  // membuat suara / bicara. Gratis tidak dapat suara kustom; Dev sudah
+  // punya suara bawaan (panel Token Saya).
+  var LS_FISH_KEY = "arkaelai.fishkey";
+  var LS_FISH_VOICE = "arkaelai.fishvoice";
+  function proFishKey(){ try { return (localStorage.getItem(LS_FISH_KEY) || "").trim(); } catch(e){ return ""; } }
+  function proFishVoice(){
+    try {
+      var s = localStorage.getItem(LS_FISH_VOICE);
+      if (!s) return null;
+      var j = JSON.parse(s);
+      if (j && j.id) return { id: String(j.id), name: String(j.name || "Suara Pro") };
+    } catch(e){}
+    return null;
+  }
+  function isProKeyUser(){
+    var k = (typeof effectiveKey === "function") ? effectiveKey() : "";
+    return !!(k && k !== FREE_KEY) && !(typeof isDevUser !== "undefined" && isDevUser);
+  }
+  function useProVoice(){
+    var v = proFishVoice();
+    return !!(isProKeyUser() && proFishKey() && v && v.id);
+  }
+  function proVoiceEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function renderProVoice(){
+    var box = document.getElementById("proVoiceBox");
+    if (!box) return;
+    if (typeof isDevUser !== "undefined" && isDevUser){ box.innerHTML = ""; return; }
+    if (!isProKeyUser()){
+      box.innerHTML = '<div class="router-sec" style="margin-top:12px"><b>Suara Kustom (Pro)</b>'
+        + '<span class="hint">Suara kustom khusus Pro: pakai suara sendiri di Nelpon &amp; Dengarkan. <a href="#paket">Lihat paket Pro</a>.</span></div>';
+      return;
+    }
+    var fk = proFishKey();
+    var v = proFishVoice();
+    var h = '<div class="router-sec" style="margin-top:12px"><b>Suara Kustom (Pro)</b>'
+      + '<span class="hint">Pakai suara sendiri di Nelpon &amp; Dengarkan (Fish Audio). API key Fish tersimpan di browser kamu saja — tidak disimpan di server. Daftar gratis di <a href="https://fish.audio" target="_blank" rel="noopener">fish.audio</a>, lalu tempel API key-nya di sini.</span>'
+      + '<div class="key-row"><label for="proFishKey">API key Fish Audio</label>'
+      + '<input id="proFishKey" type="password" placeholder="Tempel API key Fish Audio" autocomplete="off" spellcheck="false" value="' + proVoiceEsc(fk) + '">'
+      + '<span class="hint">Kunci Fish kamu hanya dipakai untuk membuat suara &amp; bicara — tidak disimpan di server.</span></div>'
+      + (fk ? '<div class="router-actions"><button class="mini-btn" id="proFishKeyDel" type="button">Hapus kunci Fish</button></div>' : '');
+    if (v){
+      h += '<p style="margin:8px 0;font-size:13px">Suara aktif: <b>' + proVoiceEsc(v.name) + '</b> <span style="opacity:.7">(' + proVoiceEsc(v.id) + ')</span></p>'
+        + '<div class="router-actions"><button class="mini-btn" id="proVoiceDel" type="button">Hapus suara</button></div>';
+    } else {
+      h += '<p style="margin:8px 0;font-size:13px;opacity:.75">Belum ada suara kustom. Upload sampel suara di bawah.</p>';
+    }
+    h += '<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">'
+      + '<input id="proVoiceName" type="text" placeholder="Nama suara (mis. Suara Saya)" maxlength="60" style="padding:8px;border-radius:8px;border:1px solid var(--line,#333);background:transparent;color:inherit">'
+      + '<input id="proVoiceFile" type="file" accept="audio/*" style="font-size:13px">'
+      + '<span class="hint">Sampel suara ~30 detik, suara jelas tanpa musik (MP3/WAV/M4A, maks 10 MB). Upload langsung mengaktifkan suara ini.</span>'
+      + '<button type="button" class="mini-btn" id="proVoiceUpload">Buat Suara</button>'
+      + '<div id="proVoiceStatus" style="font-size:13px;opacity:.85"></div></div></div>';
+    box.innerHTML = h;
+    var keyEl = document.getElementById("proFishKey");
+    if (keyEl) keyEl.addEventListener("input", function(){
+      try { if (keyEl.value.trim()) localStorage.setItem(LS_FISH_KEY, keyEl.value.trim()); else localStorage.removeItem(LS_FISH_KEY); } catch(e){}
+    });
+    var delKey = document.getElementById("proFishKeyDel");
+    if (delKey) delKey.addEventListener("click", function(){
+      try { localStorage.removeItem(LS_FISH_KEY); } catch(e){}
+      renderProVoice();
+    });
+    var delV = document.getElementById("proVoiceDel");
+    if (delV) delV.addEventListener("click", function(){
+      try { localStorage.removeItem(LS_FISH_VOICE); } catch(e){}
+      renderProVoice();
+    });
+    var upBtn = document.getElementById("proVoiceUpload");
+    if (upBtn) upBtn.addEventListener("click", function(){
+      var st = document.getElementById("proVoiceStatus");
+      var fkNow = proFishKey();
+      var fileEl = document.getElementById("proVoiceFile");
+      var nameEl = document.getElementById("proVoiceName");
+      var f = fileEl && fileEl.files && fileEl.files[0];
+      if (!fkNow){ if (st) st.textContent = "Isi dulu API key Fish Audio di atas."; return; }
+      if (!f){ if (st) st.textContent = "Pilih dulu file audio sampel suaranya."; return; }
+      if (f.size > 10 * 1024 * 1024){ if (st) st.textContent = "File terlalu besar (maks 10 MB)."; return; }
+      upBtn.disabled = true;
+      if (st) st.textContent = "Membuat suara... (bisa 30-60 detik)";
+      var nm = (nameEl && nameEl.value.trim()) || f.name;
+      fetch("/api/pro/voice/upload?name=" + encodeURIComponent(nm) + (dvQ() ? dvQ().replace("?", "&") : ""), {method: "POST", headers: {"Content-Type": f.type || "audio/mpeg", "X-Fish-Key": fkNow}, body: f})
+        .then(function(res){ return res.json().then(function(j){ return {status: res.status, j: j}; }); })
+        .then(function(rj){
+          upBtn.disabled = false;
+          if (rj.status === 200 && rj.j && rj.j.ok && rj.j.voice && rj.j.voice.fishVoiceId){
+            try { localStorage.setItem(LS_FISH_VOICE, JSON.stringify({id: rj.j.voice.fishVoiceId, name: rj.j.voice.name || nm})); } catch(e){}
+            renderProVoice();
+            var st2 = document.getElementById("proVoiceStatus");
+            if (st2) st2.textContent = "Suara berhasil dibuat dan aktif: " + (rj.j.voice.name || nm) + ".";
+          } else {
+            if (st) st.textContent = (rj.j && rj.j.error) || "Gagal membuat suara.";
+          }
+        })
+        .catch(function(){ upBtn.disabled = false; if (st) st.textContent = "Gagal membuat suara. Coba lagi."; });
+    });
+  }
   // --- Fetch Model otomatis: cukup isi token + base URL, daftar model
   // diambil dari {base}/v1/models lewat server (browser langsung diblokir
   // CORS) lalu dipilih dari dropdown — tanpa ketik ID model manual.
