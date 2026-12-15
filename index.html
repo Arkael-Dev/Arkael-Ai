@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="jla">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
 <title>Arkael AI — Chat AI &amp; API AI Mulai Rp3.000</title>
 <meta name="description" content="Arkael AI: chat AI dan API AI OpenAI-compatible. Satu model, satu key. Gratis 200rb token/hari, paket token mulai Rp3.000. Bayar QRIS.">
 <link rel="canonical" href="https://arkaelai.us.ci/">
@@ -1200,6 +1201,330 @@ button.side-link{background:transparent;border:0;width:100%;text-align:left;font
 
 
 </style>
+<style>
+/* ===== JLA style (preview arkael-ai-style-baru) — lapisan di atas CSS lama =====
+   Tema terang dikunci sejak first paint: variabel lama dipetakan ke palet JLA,
+   jadi data-theme lama (neon/kreator/emas) tidak lagi menggelapkan halaman. */
+html.jla{
+  --bg:#ffffff;--bg2:#f7fafc;--card:#ffffff;--card2:#f2f7fc;
+  --border:#c3d9f4;--border-soft:#d9e5f1;--text:#0a1c30;--muted:#4d6178;
+  --violet:#1763e6;--violet2:#0f4fc0;--fuchsia:#1763e6;--green:#07976a;
+  --amber:#b45309;--red:#dc2626;--radius:16px;--on-accent:#ffffff;
+  --header-bg:rgba(255,255,255,.96);--input-bg:#fbfdff;
+  --accent-soft:#0f4fc0;--accent-soft2:#1763e6;--code-text:#dbeafe;
+  --glow1:rgba(23,99,230,.10);--glow2:rgba(23,99,230,.06);--glow3:rgba(23,99,230,.08);
+  --accent-bg:#e8f1fd;--accent-bg2:#eef5fd;--accent-shadow:rgba(23,99,230,.28);
+  --card-top:#ffffff;--card-bottom:#f7fbff;--card-shadow:rgba(10,44,84,.10);
+  --log-bg:#fbfdff;--model-glow:rgba(23,99,230,.18);
+  --model-bg1:#e8f1fd;--model-bg2:#f7fbff;--tag-bg:#eef3f8;
+  --logo-shadow:rgba(10,44,84,.25);--logo-tile:#eef3f8;
+  --green-soft:#067a55;--green-bg:#dcf5e9;--red-soft:#b91c1c;
+  --jla-navy:#06182e;--jla-navy2:#0a2c54;--jla-blue:#1763e6;--jla-blue-d:#0f4fc0;
+  --jla-sky:#e8f1fd;--jla-line:#d9e5f1;--jla-faint:#7c8ea3;--jla-orange:#f97316;
+  background:#eef5fd;color-scheme:light;scroll-behavior:smooth;
+}
+html.jla:not(.jla-ready) body{visibility:hidden}
+html.jla body{background:#ffffff;color:#0a1c30;overflow-x:clip}
+html.jla img{max-width:100%}
+html.jla .wrap{max-width:1240px;padding-left:28px;padding-right:28px}
+html.jla section{scroll-margin-top:88px}
+
+/* topbar navy */
+.jla-topbar{background:var(--jla-navy);color:#cfe2f7;font-size:12.5px;font-weight:600}
+.jla-topbar-in{max-width:1240px;margin:0 auto;padding:5px 28px;display:flex;align-items:center;gap:14px;min-height:36px;flex-wrap:wrap}
+.jla-topbar .jla-sep{opacity:.35}
+.jla-topbar a{color:#cfe2f7;text-decoration:none}
+.jla-topbar .jla-right{margin-left:auto;display:flex;gap:16px;align-items:center}
+.jla-c-mint{color:#34d399}.jla-c-cyan{color:#38bdf8}.jla-c-yellow{color:#fbbf24}
+
+/* header putih */
+html.jla header{background:rgba(255,255,255,.96);border-bottom:1px solid var(--jla-line);box-shadow:0 6px 20px rgba(10,44,84,.05)}
+html.jla .head-in{height:72px;gap:14px}
+html.jla .logo{color:var(--jla-navy);font-style:italic;font-size:21px;min-width:0}
+html.jla .logo small{color:var(--jla-faint);font-style:normal;letter-spacing:.14em;text-transform:uppercase;font-size:9.5px}
+html.jla .logo-mark{border-radius:11px;box-shadow:none;flex:none}
+html.jla .head-nav a{color:#22374e;font-weight:600;border-radius:9px}
+html.jla .head-nav a:hover{color:var(--jla-blue);background:var(--jla-sky)}
+html.jla .head-nav a.cta{background:var(--jla-blue);color:#fff;border-radius:10px;padding:11px 20px}
+html.jla .head-nav a.cta:hover{background:var(--jla-blue-d);color:#fff}
+html.jla .icon-btn{border:1px solid var(--jla-line);background:#fff;color:var(--jla-navy);border-radius:10px}
+html.jla .online-ind{color:#067a55;border-color:#a7e8cd;background:#dcf5e9}
+html.jla .theme-picker,html.jla .foot-theme{display:none!important}
+
+/* hero dua kolom + chat asli */
+.jla-hero-band{width:100vw;margin-left:calc(-50vw + 50%);background:linear-gradient(180deg,#dfeefc 0%,#eef5fd 55%,#f7fbff 100%);overflow:hidden;
+  padding-left:max(28px,calc((100vw - 1240px)/2 + 28px));padding-right:max(28px,calc((100vw - 1240px)/2 + 28px))}
+.jla-hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:48px;align-items:center;padding:52px 0 46px}
+html.jla .hero{padding:0;text-align:left;min-width:0}
+html.jla .hero .pill{background:rgba(255,255,255,.78);border:1px solid #c3d9f4;color:var(--jla-blue-d);font-weight:700}
+html.jla .hero h1{font-size:clamp(36px,4.4vw,56px);line-height:1.08;letter-spacing:-.025em;color:#0a1c30;margin:18px 0}
+html.jla .hero h1 .grad{color:var(--jla-blue);background:none;-webkit-text-fill-color:var(--jla-blue)}
+html.jla .hero p.sub{color:var(--muted);margin:0;max-width:560px;font-size:17.5px;line-height:1.65}
+html.jla .hero p.sub b{color:var(--jla-blue-d)}
+.jla-chips{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 4px}
+.jla-chip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--jla-line);border-radius:9px;padding:8px 13px;font-size:13.5px;font-weight:700;color:#22374e;box-shadow:0 2px 8px rgba(10,44,84,.05)}
+.jla-chip i{width:8px;height:8px;border-radius:50%;background:var(--jla-orange);flex:none}
+.jla-chip:nth-child(2) i{background:var(--jla-blue)}
+.jla-chip:nth-child(3) i{background:#07976a}
+.jla-chip:nth-child(4) i{background:#e11d48}
+.jla-rot{display:inline-block;min-width:74px;color:var(--jla-navy);transition:opacity .3s,transform .3s}
+.jla-rot.jla-swap{opacity:0;transform:translateY(5px)}
+html.jla .hero-cta{justify-content:flex-start;margin-top:24px}
+html.jla .btn{border-radius:10px;padding:12px 22px;min-height:46px}
+html.jla .btn-primary{background:var(--jla-blue);color:#fff}
+html.jla .btn-primary:hover{background:var(--jla-blue-d)}
+html.jla .btn-ghost{background:#fff;border:1px solid var(--jla-line);color:#0a1c30}
+html.jla .hero-note{color:var(--jla-faint);font-weight:600}
+html.jla .hero-note b{color:#067a55}
+html.jla .chat-layout{display:block;width:auto;margin:0;padding:0;min-width:0}
+html.jla #chat{padding:0!important;min-width:0}
+html.jla .chat-card{background:#fff;border:1px solid var(--jla-line);border-radius:24px;box-shadow:0 18px 44px rgba(10,44,84,.14);height:clamp(540px,calc(100dvh - 190px),720px)}
+html.jla .chat-top{flex-wrap:wrap}
+html.jla .model-btn{border:1.5px solid var(--jla-line);background:#fbfdff;color:var(--jla-blue-d);border-radius:9px;font-weight:800}
+html.jla .mode-chip{border:1.5px solid var(--jla-line);background:#fff;color:#22374e;min-height:38px}
+html.jla .mode-chip.active{background:var(--jla-blue);border-color:var(--jla-blue);color:#fff}
+html.jla .msg.user{background:var(--jla-blue);color:#fff;border-bottom-right-radius:5px}
+html.jla .msg.ai{background:#f2f7fc;border:1px solid var(--jla-line);color:#22374e;border-bottom-left-radius:5px}
+html.jla .msg .typing i{background:var(--jla-blue);animation:jlaTyping 1.1s ease-in-out infinite}
+html.jla .msg .typing i:nth-child(2){animation-delay:.16s}
+html.jla .msg .typing i:nth-child(3){animation-delay:.32s}
+@keyframes jlaTyping{0%,60%,100%{transform:translateY(0);opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+html.jla .input-box{border:1.5px solid var(--jla-line);background:#fbfdff;border-radius:14px}
+html.jla .send-btn{background:var(--jla-blue);border-radius:11px}
+html.jla .send-btn:hover{background:var(--jla-blue-d)}
+html.jla .token-chip{background:#dcf5e9;color:#067a55;border:1px solid #a7e8cd;font-weight:800}
+
+/* sidebar jadi drawer di semua ukuran (hero tetap dua kolom) */
+html.jla #sidebar{position:fixed;top:0;left:0;bottom:0;z-index:95;width:min(300px,86vw);max-height:none;height:auto;min-height:0;
+  background:#fff;border:0;border-right:1px solid var(--jla-line);border-radius:0;padding:16px;
+  transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 18px 44px rgba(10,44,84,.18)}
+html.jla.side-collapsed #sidebar{width:min(300px,86vw);min-width:0;padding:16px;border-right:1px solid var(--jla-line);opacity:1;overflow-y:auto;visibility:visible}
+html.jla body.drawer-open #sidebar{transform:none}
+html.jla .drawer-backdrop{display:block;position:fixed;inset:0;z-index:94;background:rgba(6,24,46,.5);opacity:0;visibility:hidden;transition:opacity .2s}
+html.jla body.drawer-open .drawer-backdrop{opacity:1;visibility:visible}
+html.jla .side-close{display:inline-flex}
+html.jla .side-new{background:var(--jla-blue);color:#fff;border-radius:10px}
+html.jla .side-link{color:#22374e;border-radius:9px}
+html.jla .side-link:hover{background:var(--jla-sky);color:var(--jla-blue-d)}
+
+/* marquee logo model */
+html.jla .mq{width:100vw;margin-left:calc(-50vw + 50%);margin-top:0;background:#fff;border-top:1px solid var(--jla-line);border-bottom:1px solid var(--jla-line);padding:16px 0}
+html.jla .mq-track{animation-duration:36s}
+html.jla .mq:hover .mq-track{animation-play-state:paused}
+html.jla .mq-item{display:inline-flex;align-items:center;gap:10px;background:#fbfdff;border:1.5px solid var(--jla-line);border-radius:999px;
+  padding:9px 17px 9px 11px;font-size:14px;font-weight:800;color:#22374e;white-space:nowrap;min-height:48px;margin-right:12px}
+html.jla .mq-logo{width:28px;height:28px;border-radius:8px;background:#eef3f8;border:0}
+html.jla .mq-logo svg{width:19px;height:19px}
+
+/* section umum */
+html.jla .sec-head{text-align:center;max-width:720px;margin:0 auto 38px}
+html.jla .sec-kicker{color:var(--jla-blue);letter-spacing:.16em;font-size:12.5px}
+html.jla .sec-head h2{font-size:clamp(27px,3.4vw,38px);letter-spacing:-.02em;color:#0a1c30}
+html.jla .sec-head p{color:var(--muted)}
+.jla-bleed{width:100vw;margin-left:calc(-50vw + 50%);padding-left:max(28px,calc((100vw - 1240px)/2 + 28px));padding-right:max(28px,calc((100vw - 1240px)/2 + 28px))}
+
+/* statistik / fitur */
+.jla-fitur{padding:64px 0 8px}
+.jla-about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:52px;align-items:center}
+.jla-eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.16em;color:var(--jla-blue);margin:0 0 12px}
+.jla-fitur h2,.jla-agen h2{font-size:clamp(27px,3.4vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.18;margin:0 0 14px;color:#0a1c30}
+.jla-body{color:var(--muted);font-size:16px;line-height:1.75;margin:0 0 26px}
+.jla-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.jla-mini{border:1px solid var(--jla-line);background:#fbfdff;border-radius:14px;padding:18px}
+.jla-mini h3{margin:0 0 8px;font-size:15px;font-weight:800;color:#0a1c30}
+.jla-mini p{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted)}
+.jla-stats{background:linear-gradient(150deg,var(--jla-navy) 0%,var(--jla-navy2) 60%,#10488f 100%);border-radius:22px;padding:30px;color:#fff;box-shadow:0 18px 44px rgba(10,44,84,.14)}
+.jla-stats-head{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.16);padding-bottom:18px;margin-bottom:20px}
+.jla-stats-head .jla-brand{font-weight:800;font-style:italic;font-size:19px}
+.jla-stats-head .jla-brand span{color:#38bdf8}
+.jla-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#6ee7b7;white-space:nowrap}
+.jla-live i{width:8px;height:8px;border-radius:50%;background:#34d399}
+.jla-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.jla-stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px;min-width:0}
+.jla-stat .jla-num{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+.jla-stat .jla-lbl{font-size:13px;color:#bcd4ef;margin-top:4px;font-weight:600}
+.jla-num.c-sky{color:#38bdf8}.jla-num.c-mint{color:#34d399}.jla-num.c-amber{color:#fbbf24}
+.jla-stats-foot{margin:20px 0 0;font-size:13.5px;line-height:1.7;color:#cfe2f7}
+.jla-stats-foot b{color:#fff}
+
+/* agen */
+.jla-agen{background:#f7fafc;padding-top:64px;padding-bottom:64px;margin-top:56px}
+.jla-agen .jla-eyebrow,.jla-agen h2{text-align:center}
+.jla-agen-sub{text-align:center;color:var(--muted);font-size:16px;line-height:1.65;max-width:680px;margin:0 auto 36px}
+.jla-agent-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.jla-agent{text-align:left;font:inherit;background:#fff;border:1.5px solid #e3ecf6;border-radius:18px;padding:20px;cursor:pointer;min-width:0;transition:border-color .15s,transform .15s,box-shadow .15s}
+.jla-agent:hover{border-color:#a9c8ec;transform:translateY(-2px);box-shadow:0 6px 20px rgba(10,44,84,.08)}
+.jla-agent .jla-a-ic{width:52px;height:52px;border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:19px;margin-bottom:14px;background:var(--jla-sky);color:var(--jla-blue)}
+.jla-agent:nth-child(2) .jla-a-ic{background:#dcf5e9;color:#067a55}
+.jla-agent:nth-child(3) .jla-a-ic{background:#fef3d8;color:#b45309}
+.jla-agent:nth-child(4) .jla-a-ic{background:#ccfbf1;color:#0f766e}
+.jla-agent:nth-child(5) .jla-a-ic{background:#ffe4e6;color:#be123c}
+.jla-agent:nth-child(6) .jla-a-ic{background:#dbeafe;color:var(--jla-navy2)}
+.jla-agent:nth-child(7) .jla-a-ic{background:#fef3d8;color:#b45309}
+.jla-agent h3{margin:0 0 6px;font-size:16.5px;font-weight:800;color:#0a1c30}
+.jla-agent p{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted)}
+
+/* katalog model */
+html.jla .cat-group{margin-bottom:40px}
+html.jla .cat-head h3{color:#0a1c30}
+html.jla .cat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+html.jla .cat-card{background:#fff;border:1.5px solid #e3ecf6;border-radius:18px;padding:20px;min-width:0;transition:border-color .15s,box-shadow .15s}
+html.jla .cat-card:hover{border-color:#a9c8ec;box-shadow:0 6px 20px rgba(10,44,84,.08)}
+html.jla.jla-anim .cat-card{opacity:0}
+html.jla.jla-anim .cat-card.jla-in{animation:jlaCardIn .8s cubic-bezier(.22,.9,.3,1) both;animation-delay:var(--jla-d,0ms)}
+@keyframes jlaCardIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+html.jla .cat-logo{width:50px;height:50px;border-radius:14px;background:#eef3f8;border:0;margin-bottom:12px}
+html.jla .cat-logo svg{width:30px;height:30px;animation:jlaLogoFloat 3.2s ease-in-out infinite}
+html.jla .cat-card:nth-child(2n) .cat-logo svg{animation-delay:-1.1s}
+html.jla .cat-card:nth-child(3n) .cat-logo svg{animation-delay:-2.2s}
+@keyframes jlaLogoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+html.jla .cat-name{font-weight:800;color:#0a1c30;overflow-wrap:anywhere}
+html.jla .cat-meta,html.jla .m-prov{color:var(--jla-faint)}
+html.jla .cat-mult,html.jla .mult{background:var(--jla-sky);color:var(--jla-blue-d);border-radius:999px;font-weight:800}
+html.jla .panel{background:#fff;border:1px solid var(--jla-line);border-radius:18px}
+
+/* API */
+html.jla #api{background:#f7fafc}
+html.jla .api-card{background:#fff;border:1px solid var(--jla-line);border-radius:18px;box-shadow:0 6px 20px rgba(10,44,84,.06);min-width:0}
+html.jla .code-block{background:var(--jla-navy);border:0;border-radius:16px;color:#dbeafe;max-width:100%}
+html.jla .code-block .tk-k{color:#7dd3fc}
+html.jla .code-block .tk-s{color:#fcd34d}
+html.jla .code-block .tk-c{color:#7ea6cf}
+html.jla .code-block .tk-n{color:#6ee7b7}
+html.jla .api-models span,html.jla .api-models code{background:#fff;border:1px solid var(--jla-line);color:#22374e}
+
+/* harga / beli */
+html.jla #paket{background:#eef3f8}
+html.jla .price-grid{gap:18px}
+html.jla .price-card{background:#fff;border:1.5px solid #e3ecf6;border-radius:18px;padding:24px 22px;min-width:0}
+html.jla .price-card:hover{border-color:#a9c8ec}
+html.jla .price-card.recommended{border-color:var(--jla-blue);box-shadow:0 14px 34px rgba(23,99,230,.16)}
+html.jla .p-name{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;font-weight:800}
+html.jla .p-price{color:#0a1c30;font-size:30px}
+html.jla .p-badge{background:#fef3d8;color:#b45309;border-radius:999px}
+html.jla .buy-btn{background:var(--jla-blue);border-radius:10px;min-height:46px}
+html.jla .buy-btn:hover{background:var(--jla-blue-d)}
+html.jla .steps{gap:16px}
+html.jla .step{background:#fff;border:1px solid var(--jla-line);border-radius:16px;padding:22px;box-shadow:0 6px 20px rgba(10,44,84,.06);min-width:0}
+html.jla .step .num{background:var(--jla-sky);color:var(--jla-blue-d);border-radius:11px;font-weight:800}
+
+/* clipper dark band */
+html.jla #clipper>div{background:linear-gradient(120deg,var(--jla-navy) 0%,var(--jla-navy2) 60%,#10488f 100%)!important;border:0!important;border-radius:20px!important;padding:32px!important;color:#fff}
+html.jla #clipper .sec-kicker{color:#6ee7b7}
+html.jla #clipper h2,html.jla #clipper h3{color:#fff}
+html.jla #clipper p{color:#cfe2f7}
+html.jla #clipper .buy-btn{background:#f59e0b;color:#231600;width:auto;padding:12px 22px}
+html.jla #clipper .buy-btn:hover{background:#d97706;color:#fff}
+
+/* faq / unduh / seo */
+html.jla #faq{background:#f7fafc}
+html.jla .faq-item{background:#fff;border:1px solid var(--jla-line);border-radius:14px;overflow:hidden}
+html.jla .dl-opt{background:#fff;border:1px solid var(--jla-line);border-radius:18px;min-width:0}
+html.jla .seo{background:#fff;color:var(--muted)}
+html.jla .seo h2,html.jla .seo h3{color:#0a1c30}
+
+/* footer navy 3 kolom */
+html.jla footer{background:var(--jla-navy);color:#cfe2f7;margin-top:0}
+html.jla .foot-in{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:44px;padding:56px 0 40px;align-items:start}
+html.jla footer .logo{color:#fff}
+html.jla footer .logo small{color:#7ea6cf}
+html.jla .foot-brand p{color:#cfe2f7;line-height:1.75}
+html.jla .foot-links b{color:#fff;font-size:16px}
+html.jla .foot-links a{color:#cfe2f7}
+html.jla .foot-links a:hover{color:#fff}
+html.jla footer .copy{border-top:1px solid rgba(255,255,255,.12);color:#8fb0d4;padding:20px 0}
+html.jla .foot-thanks{color:#8fb0d4}
+html.jla .foot-thanks a{color:#cfe2f7}
+
+/* modal terang */
+html.jla .modal{background:#fff;color:#0a1c30;border:1px solid var(--jla-line);border-radius:20px;box-shadow:0 18px 44px rgba(10,44,84,.20);max-width:min(560px,calc(100vw - 24px))}
+html.jla .modal input,html.jla .modal select,html.jla .modal textarea{background:#fbfdff;border:1.5px solid var(--jla-line);color:#0a1c30;border-radius:11px;max-width:100%}
+html.jla .model-opt{background:#fff;border:1px solid #e3ecf6;border-radius:14px;color:#0a1c30}
+html.jla .model-opt:hover{border-color:#a9c8ec}
+html.jla .mini-btn{background:#fff;border:1.5px solid var(--jla-line);color:#22374e;border-radius:10px;font-weight:700}
+
+/* bottom nav HP */
+.jla-bottom{display:none}
+body.chat-fs .jla-topbar,body.chat-fs .jla-bottom,body.chat-fs .jla-hero-band .hero{display:none}
+body.chat-fs .jla-hero-band{background:#fff;padding:0}
+body.chat-fs .jla-hero-grid{display:block;padding:0}
+html.jla body.chat-fs #chat{background:#fff}
+
+@media(max-width:1100px){
+  .jla-agent-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.jla .cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1020px){
+  .jla-hero-grid{grid-template-columns:minmax(0,1fr);gap:32px;padding:38px 0 40px}
+  html.jla .chat-card{height:clamp(500px,calc(100dvh - 170px),680px)}
+  .jla-about{grid-template-columns:minmax(0,1fr);gap:34px}
+}
+@media(max-width:900px){
+  .jla-topbar .jla-hide-m{display:none}
+  html.jla .foot-in{grid-template-columns:minmax(0,1fr);gap:30px}
+  html.jla .price-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  html.jla .wrap{padding-left:18px;padding-right:18px}
+  .jla-topbar-in{padding-left:18px;padding-right:18px;font-size:11.5px}
+  .jla-hero-band,.jla-bleed{padding-left:18px;padding-right:18px}
+  html.jla .hero h1{font-size:34px}
+  html.jla .hero p.sub{font-size:15.5px}
+  .jla-chip{font-size:12.5px;padding:7px 10px}
+  html.jla .hero-cta .btn{flex:1 1 auto;justify-content:center}
+  .jla-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html.jla .cat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html.jla .cat-card{padding:16px}
+  html.jla .cat-logo{width:44px;height:44px;border-radius:12px}
+  html.jla .cat-logo svg{width:26px;height:26px}
+  .jla-mini-grid{grid-template-columns:minmax(0,1fr)}
+  .jla-stats{padding:22px}
+  .jla-stat .jla-num{font-size:24px}
+  html.jla body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  html.jla body.chat-fs{padding-bottom:0}
+  .jla-bottom{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:80;background:rgba(6,24,46,.97);
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+  .jla-bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9fb9d8;font-size:11px;font-weight:700;
+    padding:6px 2px;border-radius:10px;min-height:48px;justify-content:center;text-decoration:none;min-width:0}
+  .jla-bottom a.jla-on{color:#fff}
+  html.jla .chat-top-actions{flex-wrap:wrap}
+  html.jla .voice-lbl{display:none}
+  html.jla .mode-badge{max-width:100%;white-space:normal}
+}
+@media(max-width:560px){
+  html.jla .price-grid{grid-template-columns:minmax(0,1fr)}
+  .jla-topbar .jla-hide-s{display:none}
+  html.jla .head-in{height:64px}
+  html.jla .logo{font-size:18px}
+  html.jla .code-block{font-size:11.5px;white-space:pre-wrap;word-break:break-word;overflow-x:hidden}
+  .jla-agent{padding:16px}
+}
+@media(max-width:400px){
+  .jla-agent-grid{grid-template-columns:minmax(0,1fr)}
+  html.jla .cat-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  html.jla{scroll-behavior:auto}
+  html.jla .mq-track{animation:none;flex-wrap:wrap;width:auto}
+  html.jla .mq{-webkit-mask-image:none;mask-image:none}
+  html.jla .msg .typing i{animation:none;opacity:.7}
+  html.jla.jla-anim .cat-card{opacity:1}
+  html.jla .cat-card.jla-in,html.jla .cat-logo svg{animation:none}
+  .jla-rot{transition:none}
+  html.jla *{transition:none!important}
+}
+
+html.jla .price-grid.reg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+html.jla .price-grid.reg-grid .price-card{padding:24px 22px;gap:6px}
+html.jla .price-grid.reg-grid .p-name{font-size:12.5px}
+html.jla .price-grid.reg-grid .p-price{font-size:30px}
+html.jla .price-grid.reg-grid .p-desc,html.jla .price-grid.reg-grid .p-meta,html.jla .price-grid.reg-grid .p-models{font-size:13.5px;line-height:1.6}
+html.jla .price-grid.reg-grid .buy-btn{padding:12px;font-size:14px;margin-top:12px}
+body.chat-fs .mq{display:none}
+@media(max-width:900px){html.jla .price-grid.reg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){html.jla .price-grid.reg-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<noscript><style>html.jla body{visibility:visible!important}</style></noscript>
 <script>
 try{var __t=localStorage.getItem("arkael-ai-theme")||"neon";if(["neon","terang","kreator","emas"].indexOf(__t)<0)__t="neon";document.documentElement.setAttribute("data-theme",__t);}catch(e){document.documentElement.setAttribute("data-theme","neon");}
 try{var __l=localStorage.getItem("arkael-ai-lang")||"id";if(["id","en"].indexOf(__l)<0)__l="id";document.documentElement.setAttribute("lang",__l);document.documentElement.setAttribute("data-lang",__l);}catch(e){document.documentElement.setAttribute("lang","id");}
@@ -6687,6 +7012,211 @@ log.addEventListener("click", function(e){
   // bubble yang sudah lepas dari DOM (jawaban tidak terlihat).
   initDone = true;
   resumePending();
+})();
+</script>
+<script>
+/* JLA reorder + animasi — script tambahan, script lama tidak diubah.
+   Urutan fisik node: topbar, header, hero/chat, marquee, statistik/fitur,
+   agen, model, api, harga/beli, clipper, faq, unduh, seo, footer. */
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  function el(tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+  function syncDrawer() {
+    var open = document.body.classList.contains("drawer-open");
+    root.classList.toggle("side-collapsed", !open);
+    var t = document.getElementById("sideToggle");
+    if (t) {
+      t.classList.toggle("active", open);
+      t.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+  }
+  try {
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var header = document.querySelector("header");
+    var main = document.querySelector("main.wrap");
+    var hero = main && main.querySelector(".hero");
+    var mq = main && main.querySelector(".mq");
+    var chatLayout = main && main.querySelector(".chat-layout");
+    if (!header || !main || !hero || !chatLayout) throw new Error("jla: node inti tidak ditemukan");
+
+    /* topbar navy */
+    var topbar = el("div", "jla-topbar",
+      '<div class="jla-topbar-in">' +
+      '<span>Gratis <b class="jla-c-mint">200rb token</b> setiap hari</span>' +
+      '<span class="jla-sep jla-hide-m">|</span>' +
+      '<span class="jla-hide-m"><b class="jla-c-cyan">82 model</b> AI dalam satu akun</span>' +
+      '<span class="jla-sep jla-hide-m">|</span>' +
+      '<span class="jla-hide-m">Bayar QRIS <b class="jla-c-yellow">GoPay / ShopeePay</b></span>' +
+      '<span class="jla-right">' +
+      '<a class="jla-hide-s" href="https://arkaelcliper.us.ci/" target="_blank" rel="noopener">Arkael Clipper</a>' +
+      '<a href="#paket">Paket mulai <b class="jla-c-yellow">Rp3.000</b></a>' +
+      "</span></div>");
+    header.parentNode.insertBefore(topbar, header);
+
+    /* chips hero + nama model berganti di pill */
+    var sub = hero.querySelector("p.sub");
+    if (sub) {
+      var chips = el("div", "jla-chips",
+        '<span class="jla-chip"><i></i>200rb token gratis/hari</span>' +
+        '<span class="jla-chip"><i></i>82 model AI</span>' +
+        '<span class="jla-chip"><i></i>API OpenAI-compatible</span>' +
+        '<span class="jla-chip"><i></i>QRIS GoPay &amp; ShopeePay</span>');
+      sub.parentNode.insertBefore(chips, sub.nextSibling);
+    }
+    var pill = hero.querySelector(".pill");
+    if (pill && !reduced) {
+      var rot = el("span", "jla-rot", "GPT");
+      pill.appendChild(document.createTextNode(" \u00b7 "));
+      pill.appendChild(rot);
+      var names = ["GPT", "Claude Sonnet", "Gemini", "GLM 5.3 Flash", "DeepSeek", "Qwen", "Kimi", "Grok", "Mistral", "MiniMax"];
+      var ri = 0;
+      setInterval(function () {
+        if (!document.body.contains(rot)) return;
+        rot.classList.add("jla-swap");
+        setTimeout(function () {
+          ri = (ri + 1) % names.length;
+          rot.textContent = names[ri];
+          rot.classList.remove("jla-swap");
+        }, 300);
+      }, 2400);
+    }
+
+    /* hero dua kolom: teks hero + kartu chat asli */
+    var band = el("div", "jla-hero-band");
+    var grid = el("div", "jla-hero-grid");
+    band.appendChild(grid);
+    main.insertBefore(band, main.firstChild);
+    grid.appendChild(hero);
+    grid.appendChild(chatLayout);
+
+    /* statistik / fitur */
+    var fitur = el("section", "jla-fitur",
+      '<div class="jla-about"><div>' +
+      '<p class="jla-eyebrow">KENAPA ARKAEL AI</p>' +
+      "<h2>Satu Token untuk Semua Model AI</h2>" +
+      '<p class="jla-body">Tidak perlu daftar dan bayar di banyak layanan. Arkael AI menggabungkan 82 model dalam satu akun: mulai dari model cepat untuk chat harian sampai model frontier untuk pekerjaan berat. Kuota dihitung per token, jadi kamu hanya membayar yang benar-benar dipakai.</p>' +
+      '<div class="jla-mini-grid">' +
+      '<div class="jla-mini"><h3>Gratis Setiap Hari</h3><p>200rb token gratis per hari untuk semua pengguna, reset otomatis jam 00.00 WIB.</p></div>' +
+      '<div class="jla-mini"><h3>Token Tidak Hangus</h3><p>Paket token reguler tidak kedaluwarsa. Beli sekali, pakai kapan saja sampai habis.</p></div>' +
+      '<div class="jla-mini"><h3>Satu Token Saja</h3><p>Token yang sama juga membuka Arkael Clipper. Tidak ada token terpisah yang membingungkan.</p></div>' +
+      '<div class="jla-mini"><h3>Bayar QRIS</h3><p>GoPay dan ShopeePay lewat QRIS. Token aktif otomatis setelah pembayaran terverifikasi.</p></div>' +
+      "</div></div>" +
+      '<div class="jla-stats">' +
+      '<div class="jla-stats-head"><span class="jla-brand">Arkael <span>AI</span></span>' +
+      '<span class="jla-live"><i></i>LAYANAN AKTIF</span></div>' +
+      '<div class="jla-stats-grid">' +
+      '<div class="jla-stat"><div class="jla-num c-sky">82 Model</div><div class="jla-lbl">Dalam Satu Katalog</div></div>' +
+      '<div class="jla-stat"><div class="jla-num c-mint">200rb</div><div class="jla-lbl">Token Gratis per Hari</div></div>' +
+      '<div class="jla-stat"><div class="jla-num c-amber">Rp3.000</div><div class="jla-lbl">Paket Termurah</div></div>' +
+      '<div class="jla-stat"><div class="jla-num">1 Token</div><div class="jla-lbl">Untuk AI + Clipper</div></div>' +
+      "</div>" +
+      '<p class="jla-stats-foot">Model hemat memakai pengali kuota <b>1\u20132x</b>, model seimbang <b>3\u201313x</b>, dan model frontier <b>27\u2013224x</b> \u2014 pengalinya tertulis jelas di tiap kartu model sebelum kamu memakai.</p>' +
+      "</div></div>");
+
+    /* agen: kartu mengklik chip mode asli, lalu kembali ke chat */
+    var agents = [
+      ["modeTrade", "T", "Agen Trading", "Analisis crypto, saham, forex, dan emas dengan harga live. Hanya analisis, tidak mengeksekusi order."],
+      ["modeCoding", "C", "Agen Coding", "Tulis, perbaiki, dan jelaskan kode \u2014 dari belajar pemrograman sampai bug proyek nyata."],
+      ["modeMakalah", "M", "Agen Makalah", "Kerangka bab, pembahasan, dan kesimpulan karya tulis dengan bahasa akademik yang rapi."],
+      ["modeAgama", "A", "Bahas Agama", "Tanya jawab agama dengan dalil dikutip apa adanya, tidak dikarang."],
+      ["modeImage", "G", "Buat Gambar", "Tulis deskripsi gambar yang kamu mau, AI langsung menggambarnya."],
+      ["modeManhua", "M", "Agen Manhua", "Cerita dan panel manhua dari ide atau prompt kamu."],
+      ["modeTrend", "T", "Agen Trending", "Pantau topik yang sedang ramai dan ringkasannya."]
+    ];
+    var agen = el("section", "jla-agen jla-bleed",
+      '<p class="jla-eyebrow">AGEN KHUSUS</p>' +
+      "<h2>Ruang Chat Sendiri untuk Tiap Kebutuhan</h2>" +
+      '<p class="jla-agen-sub">Setiap agen punya ruang obrolan privat dan riwayat tersimpan sendiri, jadi konteks trading tidak tercampur dengan tugas makalah. Klik kartu untuk membuka agennya di chat.</p>' +
+      '<div class="jla-agent-grid"></div>');
+    var agentGrid = agen.querySelector(".jla-agent-grid");
+    agents.forEach(function (a) {
+      var card = el("button", "jla-agent",
+        '<span class="jla-a-ic" aria-hidden="true">' + a[1] + "</span><h3>" + a[2] + "</h3><p>" + a[3] + "</p>");
+      card.type = "button";
+      card.addEventListener("click", function () {
+        var chip = document.getElementById(a[0]);
+        if (chip) chip.click();
+        var chat = document.getElementById("chat");
+        if (chat) chat.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      });
+      agentGrid.appendChild(card);
+    });
+
+    /* urutan fisik section di dalam main */
+    var order = [band, mq, fitur, agen,
+      document.getElementById("model"),
+      document.getElementById("api"),
+      document.getElementById("paket"),
+      document.getElementById("beli"),
+      document.getElementById("clipper"),
+      document.getElementById("faq"),
+      document.getElementById("unduh")];
+    order.forEach(function (node) { if (node) main.appendChild(node); });
+    ["api", "paket", "faq"].forEach(function (name) {
+      var s = document.getElementById(name);
+      if (s) s.classList.add("jla-bleed");
+    });
+
+    /* bottom nav HP */
+    var bottom = el("nav", "jla-bottom",
+      '<a href="#" class="jla-on">Beranda</a><a href="#chat">Chat</a>' +
+      '<a href="#" data-jla-agen="1">Agen</a><a href="#paket">Harga</a><a href="#faq">FAQ</a>');
+    bottom.setAttribute("aria-label", "Navigasi bawah");
+    document.body.appendChild(bottom);
+    bottom.querySelectorAll("a").forEach(function (a) {
+      a.addEventListener("click", function (ev) {
+        bottom.querySelectorAll("a").forEach(function (x) { x.classList.remove("jla-on"); });
+        a.classList.add("jla-on");
+        if (a.getAttribute("data-jla-agen")) {
+          ev.preventDefault();
+          agen.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        }
+      });
+    });
+
+    /* sidebar drawer: samakan state sideToggle lama dengan drawer */
+    document.body.classList.remove("drawer-open");
+    syncDrawer();
+    ["menuBtn", "sideClose", "drawerBackdrop"].forEach(function (name) {
+      var n = document.getElementById(name);
+      if (n) n.addEventListener("click", function () { setTimeout(syncDrawer, 0); });
+    });
+    var sideToggle = document.getElementById("sideToggle");
+    if (sideToggle) sideToggle.addEventListener("click", function () {
+      document.body.classList.toggle("drawer-open");
+      syncDrawer();
+    });
+    document.querySelectorAll(".side-link").forEach(function (a) {
+      a.addEventListener("click", function () { setTimeout(syncDrawer, 0); });
+    });
+
+    /* animasi kartu katalog saat terlihat */
+    var cards = document.querySelectorAll(".cat-card");
+    cards.forEach(function (c, i) { c.style.setProperty("--jla-d", (i % 4) * 90 + "ms"); });
+    if (!reduced && "IntersectionObserver" in window) {
+      root.classList.add("jla-anim");
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("jla-in"); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.08 });
+      cards.forEach(function (c) { io.observe(c); });
+      /* jaring pengaman: jangan sampai kartu tetap tersembunyi */
+      setTimeout(function () {
+        cards.forEach(function (c) { c.classList.add("jla-in"); });
+      }, 6000);
+    }
+  } catch (err) {
+    if (window.console && console.warn) console.warn("jla reorder:", err && err.message);
+  } finally {
+    root.classList.add("jla-ready");
+  }
 })();
 </script>
 </body>
