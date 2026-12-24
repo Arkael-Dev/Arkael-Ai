@@ -2523,13 +2523,13 @@ System.out.println(res.body());</div>
       <p><b data-i18n="ocStep2">2. Buat file opencode.jsonc di folder proyek kamu</b></p>
       <div class="code-block" id="exOpenCode">{
   "$schema": "https://opencode.ai/config.json",
-  "provider": {
+  "providers": {
     "arkael": {
       "name": "Arkael AI",
-      "env": ["ARKAEL_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
-      "options": {
-        "baseURL": "https://arkaelai.us.ci/v1"
+      "settings": {
+        "baseURL": "https://arkaelai.us.ci/v1",
+        "apiKey": "{env:ARKAEL_API_KEY}"
       },
       "models": {
         "arkael-ai": { "name": "Arkael AI (paling hemat)" },
