@@ -1774,7 +1774,7 @@ window.addEventListener('unhandledrejection',e=>{try{rep('unhandled: '+((e.reaso
         <div class="input-box">
         <button class="att-btn" id="attBtn" type="button" aria-label="Lampirkan file" data-i18n-aria="attBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="att-btn" id="micBtn" type="button" aria-label="Ketik dengan suara" data-i18n-aria="attMic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
-        <input type="file" id="attFile" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.php,.html,.htm,.css,.scss,.less,.json,.c,.h,.cpp,.hpp,.cs,.go,.rb,.rs,.sh,.sql,.xml,.yml,.yaml,.toml,.vue,.svelte,.kt,.swift,.pl,.r,.lua,.dart,.log,.ini,.cfg,.conf,video/mp4,.zip">
+        <input type="file" id="attFile" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.js,.jsx,.ts,.tsx,.py,.java,.php,.html,.htm,.css,.scss,.less,.json,.c,.h,.cpp,.hpp,.cs,.go,.rb,.rs,.sh,.sql,.xml,.yml,.yaml,.toml,.vue,.svelte,.kt,.swift,.pl,.r,.lua,.dart,.log,.ini,.cfg,.conf,video/mp4,.zip,.apk">
         <textarea id="chatInput" rows="1" placeholder="Tanyakan sesuatu..." aria-label="Pesan untuk Arkael AI" data-i18n-aria="chatInputAria"></textarea>
         <button class="send-btn" id="sendBtn" type="button" aria-label="Kirim pesan" data-i18n-aria="sendAria">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
@@ -4647,7 +4647,7 @@ log.addEventListener("click", function(e){
     var isImg = /^(jpeg|jpg|png|webp)$/.test(ext) || /^image\/(jpeg|png|webp)$/.test(type);
     var isTxt = /^(txt|md|js|jsx|ts|tsx|py|java|php|html|htm|css|scss|less|json|c|h|cpp|hpp|cs|go|rb|rs|sh|sql|xml|yml|yaml|toml|vue|svelte|kt|swift|pl|r|lua|dart|log|ini|cfg|conf)$/.test(ext) || type === "text/plain" || type === "text/markdown";
     var isVid = ext === "mp4" || type === "video/mp4";
-    var isZip = ext === "zip" || type === "application/zip" || type === "application/x-zip-compressed";
+    var isZip = ext === "zip" || ext === "apk" || type === "application/zip" || type === "application/x-zip-compressed";
     try{
       if (isImg){
         if (file.size > 10 * 1024 * 1024) return showAttErr(t("attErrImgSize"));
@@ -4670,7 +4670,7 @@ log.addEventListener("click", function(e){
         use.forEach(function(f, i){ attachments.push({ kind: "image", name: file.name + " (frame " + (i + 1) + ")", size: 0, dataUrl: f }); });
         attachments.push({ kind: "videonote", name: file.name, dur: vf.dur, frames: vf.frames.length });
       } else if (isZip){
-        if (file.size > 10 * 1024 * 1024) return showAttErr(t("attErrZipSize"));
+        if (file.size > 500 * 1024 * 1024) return showAttErr(t("attErrZipSize"));
         var busyChip = { kind: "busy", name: file.name };
         attachments.push(busyChip); renderAttPreview(); updateSendBtn();
         try{
