@@ -4694,13 +4694,13 @@ log.addEventListener("click", function(e){
     return true;
   }
 
-  async function convertZipToSo(att, btn){
+  async function convertZipToSo(att, btn, statusEl){
     if (!att || !att.file || att.convertBusy) return;
     var key = currentKey();
     if (!key || key === FREE_KEY){ showAttErr(t("attConvertKey")); return; }
     showAttErr(null);
     att.convertBusy = true;
-    function setLabel(x){ att.convertLabel = x; if (btn) btn.textContent = x; }
+    function setLabel(x){ att.convertLabel = x; if (btn) btn.textContent = x; if (statusEl) statusEl.textContent = x; }
     setLabel(t("attConvertSending")); if (btn) btn.disabled = true;
     try{
       var did = getDid();
@@ -4731,7 +4731,7 @@ log.addEventListener("click", function(e){
       setLabel(t("attConvertDone") + " " + filename);
       showAttErr(null);
     }catch(e){
-      setLabel(t("attConvertSo"));
+      setLabel(t("attConvertFail") + " " + String((e && e.message) || "").slice(0, 200));
       showAttErr(String((e && e.message) || t("attConvertFail")).slice(0, 300));
     }
     att.convertBusy = false;
@@ -5184,6 +5184,9 @@ log.addEventListener("click", function(e){
       var norm = text.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
       if (MANHUA_AGREE.indexOf(norm) >= 0) agreeUrl = nextEpisode.url;
     }
+    var zipAtt = null;
+    attachments.forEach(function(a){ if (a.kind === "zipnote" && a.hasDll && a.file) zipAtt = a; });
+    var wantsConvert = chatMode === "gta" && zipAtt && /(convert|konvert|buat|bikin|jadi)[^\n]{0,40}(\.so|\bso\b)/i.test(text);
     var content = buildUserContent(text);
     addMsg("user", content);
     var userEntry = {role:"user", content:content};
@@ -5194,6 +5197,13 @@ log.addEventListener("click", function(e){
     attachments = [];
     renderAttPreview(); showAttErr(null);
     scrollLog(true);
+    if (wantsConvert){
+      var cmsg = addMsg("ai", t("attConvertRunning"));
+      var cbody = cmsg.querySelector(".msg-body") || cmsg;
+      convertZipToSo(zipAtt, null, cbody);
+      scrollLog(true);
+      return;
+    }
     var typing = addMsg("ai", "");
     setTyping(typing);
     scrollLog(true);
