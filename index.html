@@ -4704,7 +4704,7 @@ log.addEventListener("click", function(e){
     setLabel(t("attConvertSending")); if (btn) btn.disabled = true;
     try{
       var did = getDid();
-      var headers = { "Content-Type": "application/zip", "X-Arkael-Token": key };
+      var headers = { "Content-Type": "application/zip", "Authorization": "Bearer " + key };
       if (did) headers["X-Device-Id"] = did;
       var r = await fetch("/api/convert-so", { method: "POST", headers: headers, body: att.file });
       var j = await r.json().catch(function(){ return {}; });
