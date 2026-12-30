@@ -4702,18 +4702,26 @@ log.addEventListener("click", function(e){
     att.convertBusy = true;
     function setLabel(x){ att.convertLabel = x; if (btn) btn.textContent = x; if (statusEl) statusEl.textContent = x; }
     setLabel(t("attConvertSending")); if (btn) btn.disabled = true;
+    async function fetchRetry(url, opts){
+      var lastErr = null;
+      for (var attempt = 0; attempt < 4; attempt++){
+        try{ return await fetch(url, opts); }
+        catch(e){ lastErr = e; if (attempt < 3){ setLabel("Koneksi putus, mencoba lagi..."); await new Promise(function(ok){ setTimeout(ok, 3000); }); } }
+      }
+      throw new Error("Koneksi ke server putus. Periksa internet lalu coba lagi.");
+    }
     try{
       var did = getDid();
       var headers = { "Content-Type": "application/zip", "Authorization": "Bearer " + key };
       if (did) headers["X-Device-Id"] = did;
-      var r = await fetch("/api/convert-so", { method: "POST", headers: headers, body: att.file });
+      var r = await fetchRetry("/api/convert-so", { method: "POST", headers: headers, body: att.file });
       var j = await r.json().catch(function(){ return {}; });
       if (!r.ok || !j.job) throw new Error(j.error || t("attConvertFail"));
       var job = j.job, jobToken = j.token, filename = "lib" + (j.mod || "Mod") + ".so";
       setLabel(t("attConvertRunning"));
       for (var i = 0; i < 300; i++){
         await new Promise(function(ok){ setTimeout(ok, 4000); });
-        var sr = await fetch("/api/convert-so/" + job, { headers: { "X-Job-Token": jobToken } });
+        var sr = await fetchRetry("/api/convert-so/" + job, { headers: { "X-Job-Token": jobToken } });
         var sj = await sr.json().catch(function(){ return {}; });
         if (!sr.ok) throw new Error(sj.error || t("attConvertFail"));
         if (sj.filename) filename = sj.filename;
@@ -4722,7 +4730,7 @@ log.addEventListener("click", function(e){
         setLabel(t("attConvertRunning") + (sj.stage && sj.stage !== "running" ? " (" + sj.stage + ")" : ""));
         if (i === 299) throw new Error(t("attConvertTimeout"));
       }
-      var rr = await fetch("/api/convert-so/" + job + "/result", { headers: { "X-Job-Token": jobToken } });
+      var rr = await fetchRetry("/api/convert-so/" + job + "/result", { headers: { "X-Job-Token": jobToken } });
       if (!rr.ok){ var rj = await rr.json().catch(function(){ return {}; }); throw new Error(rj.error || t("attConvertFail")); }
       var blob = await rr.blob();
       var url = URL.createObjectURL(blob);
