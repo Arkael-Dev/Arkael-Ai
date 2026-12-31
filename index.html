@@ -3954,7 +3954,7 @@ System.out.println(res.body());</div>
       if (cache[idx]) return cache[idx];
       att = att || 0;
       var ctl = null, timer = null;
-      try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, 30000); } catch(e){}
+      try { ctl = new AbortController(); timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, (usePro || VOICE === "custom" || VOICE.indexOf("custom:") === 0) ? 180000 : 30000); } catch(e){} /* Fish free lambat (62,8 dtk tes Adi 31 Des 2026): suara kustom ditunggu 180 dtk, Ardi/Gadis tetap 30 dtk */
       var pro = usePro && !proFailed;
       var ttsUrl = (pro ? "/api/pro/tts" : "/api/tts") + dvQ();
       var ttsBody = pro ? (proProvNow === "replicavox" ? {text:chunks[idx], provider:"replicavox", replicaKey:proReplicaKeyNow, cloneId:proCloneNow} : {text:chunks[idx], fishKey:proKeyNow, referenceId:proRefNow}) : {text:chunks[idx], voice:VOICE};
