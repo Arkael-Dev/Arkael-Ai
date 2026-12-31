@@ -6516,11 +6516,12 @@ log.addEventListener("click", function(e){
       + '<span class="hint">Belum punya key? <a href="https://fish.audio" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:2px">Daftar gratis di Fish Audio</a></span></div>'
       + (dk ? '<div class="router-actions"><button class="mini-btn" id="dvFishKeyDel" type="button">Hapus kunci Fish</button></div>' : '');
     h += '<p style="margin:0 0 8px;font-size:13px">Kunci Replicavox: <b>' + (d.replicaConfigured ? 'terpasang' : 'BELUM diisi — cadangan belum jalan, TTS custom fallback ke Fish') + '</b></p>';
+    h += '<p style="margin:0 0 8px;font-size:13px">Kunci MiniMax: <b>' + (d.minimaxConfigured ? 'terpasang' : 'BELUM diisi') + '</b></p>';
     var actName = d.activeId;
     (d.voices || []).forEach(function(v){ if (v.id === d.activeId) actName = v.name; });
     h += '<p style="margin:0 0 8px;font-size:13px">Suara aktif: <b>' + (d.activeId ? devVoiceEsc(actName) : 'bawaan (Ardi/Gadis)') + '</b></p>';
-    h += '<p style="margin:0 0 8px;font-size:13px">Provider suara: <b>' + (d.provider === 'replicavox' ? 'Replicavox (cadangan)' : 'Fish Audio (utama)') + '</b></p>'
-      + '<div class="router-actions" style="margin-bottom:8px"><button type="button" class="mini-btn" id="dvProvFish"' + (d.provider === 'fish' ? ' disabled' : '') + '>Fish Audio' + (d.provider === 'fish' ? ' — aktif' : '') + '</button> <button type="button" class="mini-btn" id="dvProvReplica"' + (d.provider === 'replicavox' ? ' disabled' : '') + '>Replicavox' + (d.provider === 'replicavox' ? ' — aktif' : '') + '</button></div>';
+    h += '<p style="margin:0 0 8px;font-size:13px">Provider suara: <b>' + (d.provider === 'replicavox' ? 'Replicavox (cadangan)' : (d.provider === 'minimax' ? 'MiniMax' : 'Fish Audio (utama)')) + '</b></p>'
+      + '<div class="router-actions" style="margin-bottom:8px"><button type="button" class="mini-btn" id="dvProvFish"' + (d.provider === 'fish' ? ' disabled' : '') + '>Fish Audio' + (d.provider === 'fish' ? ' — aktif' : '') + '</button> <button type="button" class="mini-btn" id="dvProvReplica"' + (d.provider === 'replicavox' ? ' disabled' : '') + '>Replicavox' + (d.provider === 'replicavox' ? ' — aktif' : '') + '</button> <button type="button" class="mini-btn" id="dvProvMinimax"' + (d.provider === 'minimax' ? ' disabled' : '') + '>MiniMax' + (d.provider === 'minimax' ? ' — aktif' : '') + '</button></div>';
     if (!d.voices || !d.voices.length){
       h += '<p style="margin:0 0 8px;font-size:13px;opacity:.75">Belum ada suara. Upload di bawah.</p>';
     } else {
@@ -6528,8 +6529,9 @@ log.addEventListener("click", function(e){
       d.voices.forEach(function(v){
         var fish = v.fishVoiceId ? 'Fish: siap' : (v.fishState === 'no-key' ? 'Fish: butuh kunci' : 'Fish: ' + devVoiceEsc(v.fishState || ''));
         var replica = v.replicaCloneId ? 'Replicavox: siap' : (v.replicaState === 'no-key' ? 'Replicavox: butuh kunci' : 'Replicavox: ' + devVoiceEsc(v.replicaState || ''));
+        var minimax = v.minimaxVoiceId ? 'MiniMax: siap' : (v.minimaxState === 'no-key' ? 'MiniMax: belum cloning' : 'MiniMax: ' + devVoiceEsc(v.minimaxState || ''));
         h += '<div style="display:flex;align-items:center;gap:8px;border:1px solid var(--line,#333);border-radius:8px;padding:6px 8px">'
-          + '<div style="flex:1;min-width:0"><b>' + devVoiceEsc(v.name) + '</b> <span style="opacity:.7;font-size:12px">' + devVoiceFmt(v.duration) + ' · ' + devVoiceEsc(v.source) + (v.trimmed ? ' · dipotong 60 dtk' : '') + '<br>' + fish + '<br>' + replica + '</span></div>'
+          + '<div style="flex:1;min-width:0"><b>' + devVoiceEsc(v.name) + '</b> <span style="opacity:.7;font-size:12px">' + devVoiceFmt(v.duration) + ' · ' + devVoiceEsc(v.source) + (v.trimmed ? ' · dipotong 60 dtk' : '') + '<br>' + fish + '<br>' + replica + '<br>' + minimax + '</span></div>'
           + (d.activeId === v.id ? '<span style="font-size:12px;opacity:.8">Aktif</span>' : '<button type="button" class="mini-btn" data-dv-select="' + devVoiceEsc(v.id) + '">Pilih</button>')
           + '<button type="button" class="mini-btn" data-dv-del="' + devVoiceEsc(v.id) + '">Hapus</button></div>';
       });
@@ -6575,6 +6577,8 @@ log.addEventListener("click", function(e){
     if (dvPf) dvPf.addEventListener("click", function(){ dvSetProv("fish"); });
     var dvPr = document.getElementById("dvProvReplica");
     if (dvPr) dvPr.addEventListener("click", function(){ dvSetProv("replicavox"); });
+    var dvPm = document.getElementById("dvProvMinimax");
+    if (dvPm) dvPm.addEventListener("click", function(){ dvSetProv("minimax"); });
     box.querySelectorAll("[data-dv-select]").forEach(function(b){
       b.addEventListener("click", function(){
         fetch("/api/dev/voice/select" + dvQ(), {method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({id: b.getAttribute("data-dv-select")})})
